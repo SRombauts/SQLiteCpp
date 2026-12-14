@@ -21,8 +21,10 @@
     #error "SQLiteCpp 4.0 requires SQLite 3.38.0 or newer"
 #endif
 #include <climits>
-#include <fstream>
+#include <cstddef>
+#include <memory>
 #include <string.h>
+#include <type_traits>
 
 #ifndef SQLITE_DETERMINISTIC
 #define SQLITE_DETERMINISTIC 0x800
@@ -299,6 +301,90 @@ void Database::rekey(const void* apNewKey, const std::size_t aSize) const
 #endif // SQLITE_HAS_CODEC
 }
 
+namespace
+{
+
+struct SqliteFileDeleter
+{
+    void operator()(sqlite3_file* apFile) const noexcept
+    {
+        if ((nullptr != apFile->pMethods) && (nullptr != apFile->pMethods->xClose))
+        {
+            (void)apFile->pMethods->xClose(apFile);
+        }
+        sqlite3_free(apFile);
+    }
+};
+
+// Read the first aSize bytes of a UTF-8 file path through SQLite's default VFS.
+int readFileHeader(const std::string& aFilename, void* apBuffer, const int aSize) noexcept
+{
+    SQLITECPP_ASSERT(!aFilename.empty(), "filename must not be empty");
+    SQLITECPP_ASSERT(nullptr != apBuffer, "buffer must not be null");
+    SQLITECPP_ASSERT(aSize > 0, "read size must be positive");
+
+    sqlite3_vfs* pVfs = sqlite3_vfs_find(nullptr);
+    if ((nullptr == pVfs) ||
+        (pVfs->mxPathname <= 0) ||
+        (pVfs->mxPathname >= INT_MAX) ||
+        (pVfs->szOsFile < static_cast<int>(sizeof(sqlite3_file))))
+    {
+        return SQLITE_ERROR;
+    }
+
+    const int fullPathBufSize = pVfs->mxPathname + 1;
+    std::unique_ptr<char, decltype(&sqlite3_free)> pathBuf(
+        static_cast<char*>(sqlite3_malloc(fullPathBufSize)), sqlite3_free);
+    if (!pathBuf)
+    {
+        return SQLITE_NOMEM;
+    }
+
+    int rc = pVfs->xFullPathname(pVfs, aFilename.c_str(), fullPathBufSize, pathBuf.get());
+    if ((SQLITE_OK != rc) && (SQLITE_OK_SYMLINK != rc))
+    {
+        return rc;
+    }
+    if ('\0' == pathBuf.get()[0])
+    {
+        return SQLITE_CANTOPEN;
+    }
+
+    // Declare openFilename before file so xClose() runs before sqlite3_free_filename().
+    auto* pOpenFilename = sqlite3_create_filename(pathBuf.get(), "", "", 0, nullptr);
+    using SqliteFilenamePtr =
+        std::unique_ptr<std::remove_pointer_t<decltype(pOpenFilename)>, decltype(&sqlite3_free_filename)>;
+    const SqliteFilenamePtr openFilename(pOpenFilename, sqlite3_free_filename);
+    pathBuf.reset();
+    if (!openFilename)
+    {
+        return SQLITE_NOMEM;
+    }
+
+    std::unique_ptr<sqlite3_file, SqliteFileDeleter> file(
+        static_cast<sqlite3_file*>(sqlite3_malloc(pVfs->szOsFile)));
+    if (!file)
+    {
+        return SQLITE_NOMEM;
+    }
+    memset(file.get(), 0, static_cast<std::size_t>(pVfs->szOsFile));
+
+    int outFlags = 0;
+    rc = pVfs->xOpen(pVfs, openFilename.get(), file.get(), SQLITE_OPEN_READONLY | SQLITE_OPEN_MAIN_DB, &outFlags);
+    if (SQLITE_OK != rc)
+    {
+        return rc;
+    }
+    if ((nullptr == file->pMethods) || (nullptr == file->pMethods->xRead))
+    {
+        return SQLITE_CANTOPEN;
+    }
+
+    return file->pMethods->xRead(file.get(), apBuffer, aSize, 0);
+}
+
+}  // namespace
+
 // Test whether a file starts with the standard SQLite format signature.
 bool Database::hasSQLiteHeader(const std::string& aFilename)
 {
@@ -307,21 +393,19 @@ bool Database::hasSQLiteHeader(const std::string& aFilename)
         throw SQLite::Exception("Could not open database, the aFilename parameter was empty.");
     }
 
-    std::ifstream fileBuffer(aFilename.c_str(), std::ios::in | std::ios::binary);
     char header[16] = {};
-    if (fileBuffer.is_open())
+    const int rc = readFileHeader(aFilename, header, static_cast<int>(sizeof(header)));
+    if (SQLITE_IOERR_SHORT_READ == rc)
     {
-        fileBuffer.seekg(0, std::ios::beg);
-        fileBuffer.read(header, 16);
-        fileBuffer.close();
-        if (fileBuffer.gcount() != 16)
-        {
-            return false;
-        }
+        return false;
     }
-    else
+    if (SQLITE_CANTOPEN == (rc & 0xff))
     {
         throw SQLite::Exception("Error opening file: " + aFilename);
+    }
+    if (SQLITE_OK != rc)
+    {
+        throw SQLite::Exception("Error reading file: " + aFilename, rc);
     }
 
     return memcmp(header, "SQLite format 3\000", 16) == 0;
@@ -368,22 +452,18 @@ Header Database::getHeaderInfo(const std::string& aFilename)
         throw SQLite::Exception("Filename parameter is empty");
     }
 
+    const int rc = readFileHeader(aFilename, pBuf, static_cast<int>(sizeof(buf)));
+    if (SQLITE_IOERR_SHORT_READ == rc)
     {
-        std::ifstream fileBuffer(aFilename.c_str(), std::ios::in | std::ios::binary);
-        if (fileBuffer.is_open())
-        {
-            fileBuffer.seekg(0, std::ios::beg);
-            fileBuffer.read(pBuf, 100);
-            fileBuffer.close();
-            if (fileBuffer.gcount() < 100)
-            {
-                throw SQLite::Exception("File " + aFilename + " is too short");
-            }
-        }
-        else
-        {
-            throw SQLite::Exception("Error opening file " + aFilename);
-        }
+        throw SQLite::Exception("File " + aFilename + " is too short");
+    }
+    if (SQLITE_CANTOPEN == (rc & 0xff))
+    {
+        throw SQLite::Exception("Error opening file " + aFilename);
+    }
+    if (SQLITE_OK != rc)
+    {
+        throw SQLite::Exception("Error reading file " + aFilename, rc);
     }
 
     // If the "magic string" can't be found then header is invalid, corrupt or unreadable

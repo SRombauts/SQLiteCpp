@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Update bundled SQLite from 3.53.4 to 3.54.1 (2026-10-16) (#597)
+- Update bundled SQLite from 3.53.4 to 3.55.0 (2026-12-07) (#597) (#619)
 - Update Meson SQLite wrap from 3.53.2-1 to 3.54.1-1 (#617)
 - Require SQLite 3.38.0 or newer (#596)
 - Require C++17 and CMake 3.16 or newer (#580)

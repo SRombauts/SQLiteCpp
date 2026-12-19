@@ -22,7 +22,7 @@ tests, and CI changes, even when the same task prompts both kinds of work.
 ## Core Non-Negotiables (MUST Follow)
 
 1. **RAII only**: Acquire resources in constructors, release in destructors
-2. **Never throw in destructors**: Use `SQLITECPP_ASSERT()` instead
+2. **Never throw in destructors**: Use best-effort cleanup for runtime failures
 3. **C++17 minimum**: do not require C++20 without an explicit baseline change
    - C++11/C++14 compatibility is not maintained on the C++17 baseline; remove redundant language guards.
    - Add checks for optional newer features only when needed, preferring `__cpp_*` or `__cpp_lib_*` macros.
@@ -38,7 +38,8 @@ tests, and CI changes, even when the same task prompts both kinds of work.
 ## Error Handling
 - Throw `SQLite::Exception` for errors in throwing APIs
 - Use `tryExec()`, `tryExecuteStep()`, `tryReset()` for error codes
-- In destructors: use `SQLITECPP_ASSERT()` never throw
+- In destructors, prefer non-throwing cleanup APIs. Do not assert on recoverable SQLite errors;
+  reserve `SQLITECPP_ASSERT()` for programming invariants.
 
 ## Code Style
 - 4 spaces (no tabs)

@@ -37,8 +37,10 @@ enum class TransactionBehavior {
  * or if it fails, all the changes are rolled back to the initial state.
  *
  * Resource Acquisition Is Initialization (RAII) means that the Transaction
- * begins in the constructor and is rolled back in the destructor (unless committed before), so that there is
- * no need to worry about memory management or the validity of the underlying SQLite Connection.
+ * begins in the constructor and is rolled back in the destructor if still active.
+ * The Database must outlive the Transaction.
+ * Do not start another transaction on the same connection before destroying this object unless
+ * commit() or rollback() has completed successfully.
  *
  * This method also offers big performances improvements compared to individually executed statements.
  *
@@ -76,23 +78,25 @@ public:
     Transaction& operator=(const Transaction&) = delete;
 
     /**
-     * @brief Safely rollback the transaction if it has not been committed.
+     * @brief Attempt to roll back the transaction if it is still active, without throwing.
      */
     ~Transaction();
 
     /**
      * @brief Commit the transaction.
+     * @throw SQLite::Exception if the transaction is already finished or the commit fails.
      */
     void commit();
 
     /**
-     * @brief Rollback the transaction
+     * @brief Roll back the transaction.
+     * @throw SQLite::Exception if the transaction is already finished or the rollback fails.
      */
     void rollback();
 
 private:
     Database&   mDatabase;              ///< Reference to the SQLite Database Connection
-    bool        mbCommited = false;     ///< True when commit has been called
+    bool        mbFinished = false;     ///< True when the transaction has been committed or rolled back
 };
 
 }  // namespace SQLite

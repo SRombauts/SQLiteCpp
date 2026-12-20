@@ -59,7 +59,7 @@ included in the CHANGELOG entry. Keep the CHANGELOG commit last in the PR histor
 add source, test, or documentation commits after it, reorder the branch before pushing again.
 
 ## Pull requests
-- Open PRs with `gh pr create` against `master`.
+- Open PRs with `gh pr create` against the intended release line (`master` or `sqlitecpp-3.x`).
 - The maintainer wants a **short and tight** PR description: one or two sentences on what the PR
   does and why, plus a brief bullet list only when it genuinely helps review. No filler, no
   restating the diff, no marketing. ASCII only, no em dashes; run it through `humanizer` if unsure.

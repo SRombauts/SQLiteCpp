@@ -16,6 +16,20 @@ SQLiteC++ (SQLiteCpp) is a lean and easy to use C++ SQLite3 wrapper.
 <!--Keywords: sqlite, sqlite3, C, library, wrapper C++-->
 <meta name="keywords" content="sqlite, sqlite3, C, library, wrapper C++">
 
+## Supported release lines
+
+| SQLiteCpp | Git branch | C++ | Minimum SQLite | Status |
+|-----------|------------|-----|----------------|--------|
+| 4.x | [`master`][master-branch] | C++17 | 3.38.0 | Active development |
+| 3.x | [`sqlitecpp-3.x`][3.x-branch] | C++11\* | 3.8.7 | Maintenance and bug fixes |
+
+\* Some optional headers require C++14.
+
+[master-branch]: https://github.com/SRombauts/SQLiteCpp/tree/master
+[3.x-branch]: https://github.com/SRombauts/SQLiteCpp/tree/sqlitecpp-3.x
+
+This README describes SQLiteCpp 3.x.
+
 ## About SQLiteC++:
 
 SQLiteC++ offers an encapsulation around the native C APIs of SQLite,
@@ -50,8 +64,6 @@ All of the code and documentation in SQLite has been dedicated to the public dom
 - to keep dependencies to a minimum (C++11 STL and SQLite3)
 - to be portable
 - to be light and fast
-
-**C++11 support:** SQLiteCpp 3.x is maintained on the `sqlitecpp-3.x` branch, starting from release 3.4.0. The `master` branch develops SQLiteCpp 4.x with a newer C++ and CMake baseline.
 - to be thread-safe only as much as SQLite "Multi-thread" mode (see below)
 - to have a good unit test coverage
 - to use API names sticking with those of the SQLite library
@@ -68,7 +80,7 @@ and then is always valid until destroyed.
 
 ### Supported platforms:
 
-Now requires a C++11 compiler. Use branch [sqlitecpp-2.x](https://github.com/SRombauts/SQLiteCpp/tree/sqlitecpp-2.x) for latest pre-C++11 developments.
+For pre-C++11 compilers, see the historical [sqlitecpp-2.x](https://github.com/SRombauts/SQLiteCpp/tree/sqlitecpp-2.x) branch.
 
 The continuous integration builds and tests on:
 
@@ -77,8 +89,7 @@ The continuous integration builds and tests on:
   and static libraries
 - the current macOS GitHub Actions runner
 
-The build matrices cover GCC, Clang, AppleClang, MinGW, and MSVC. The core library requires C++11;
-selected headers use C++14 features as documented below.
+The build matrices cover GCC, Clang, AppleClang, MinGW, and MSVC.
 
 The bundled SQLite 3.54.1 requires **Windows Vista or later**. SQLite 3.54.0 dropped support for
 Windows XP and earlier, including Windows CE ([release notes](https://sqlite.org/releaselog/3_54_0.html)).

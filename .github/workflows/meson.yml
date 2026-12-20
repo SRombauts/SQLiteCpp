@@ -57,6 +57,33 @@ jobs:
     - name: extra_path
       shell: bash
       run: echo "${{matrix.config.extra_path}}" >> $GITHUB_PATH
+    # Work around https://github.com/actions/runner-images/issues/15367.
+    # Remove this step once the runner ships a compatible LLVM version.
+    - name: Install LLVM 22 for Windows Clang
+      if: runner.os == 'Windows' && matrix.config.cc == 'clang'
+      shell: pwsh
+      run: |
+        $version = "22.1.8"
+        $installer = Join-Path $env:RUNNER_TEMP "LLVM-$version-win64.exe"
+        $url = "https://github.com/llvm/llvm-project/releases/download/llvmorg-$version/LLVM-$version-win64.exe"
+        Invoke-WebRequest -Uri $url -OutFile $installer
+        $expected = "16e5709785fef73c854646241c4a92c5cd574318d1b33c63330dd7721903e55c"
+        if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne $expected) {
+          throw "LLVM installer SHA256 mismatch"
+        }
+        $process = Start-Process -FilePath $installer -ArgumentList "/S" -Wait -PassThru
+        if ($process.ExitCode -ne 0) {
+          throw "LLVM installer failed: $($process.ExitCode)"
+        }
+        Remove-Item $installer
+        "$env:ProgramFiles\LLVM\bin" >> $env:GITHUB_PATH
+    - name: Report Windows Clang toolchain
+      if: runner.os == 'Windows' && matrix.config.cc == 'clang'
+      shell: pwsh
+      run: |
+        clang --version
+        clang++ --version
+        lld-link --version
     - name: install prerequisites
       run: |
         # asuming that python and pipx are already installed

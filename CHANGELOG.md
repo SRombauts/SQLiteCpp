@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preserve SQL NULL as nullptr in implicit `const char*` conversions; use `getText()` for the old fallback (#612)
 - Clarify nullable text examples and borrowed result lifetimes (#613)
 - Allow only ASCII whitespace after the terminating semicolon in Statement and Database::execAndGet() (#622)
+- Clarify supported release lines and their minimum requirements in the README (#625)
 
 ### Removed
 

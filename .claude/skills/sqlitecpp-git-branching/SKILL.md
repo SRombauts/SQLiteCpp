@@ -11,9 +11,9 @@ description: SQLiteCpp branch naming and creation rules for starting tasks, issu
 
 ## Before starting work
 1. Run `git status` to check current branch.
-2. If on `master` or wrong branch, create a task-specific branch from `master`.
+2. Create a task-specific branch from the intended target: `master` for 4.x or `sqlitecpp-3.x` for 3.x maintenance.
 
-Create the branch before the first edit. If edits were accidentally made on `master`, create the task
+Create the branch before the first edit. If edits were accidentally made on a release line, create the task
 branch with the working tree intact before continuing.
 
 ## Branch naming
@@ -29,8 +29,10 @@ branch with the working tree intact before continuing.
 - Updating the bundled SQLite3: `update-sqlite-X.Y.Z` (e.g. `update-sqlite-3.52.2`).
   See [[sqlitecpp-update-sqlite]].
 - Cutting a release: `release-X.Y.Z`. See [[sqlitecpp-release]].
-- Maintaining a released minor line: `sqlitecpp-X.Y.x` (e.g. `sqlitecpp-3.4.x`). Branch from the
-  final release commit. Do not reuse an older major-line development branch such as `sqlitecpp-3.x`.
+- Maintaining the C++11-compatible 3.x line: use `sqlitecpp-3.x`, based on the 3.4.0 release.
+  Target C++11 backport PRs at this branch.
+- Maintaining a separate released minor line: use `sqlitecpp-X.Y.x` (e.g. `sqlitecpp-3.4.x`).
+  Branch from the final release commit; keep release-line history intact.
 
 ## Branch-only requests
 - If the user only requests a branch, create it and stop (no file changes).

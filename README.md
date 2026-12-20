@@ -18,15 +18,15 @@ SQLiteC++ (SQLiteCpp) is a lean and easy to use C++ SQLite3 wrapper.
 
 ## Supported release lines
 
-- **SQLiteCpp 4.x (`master`)** is the actively developed line. It requires C++17 and
-  SQLite 3.38.0 or newer, and may introduce API/ABI-breaking changes.
-- **SQLiteCpp 3.x ([`sqlitecpp-3.x`](https://github.com/SRombauts/SQLiteCpp/tree/sqlitecpp-3.x))**
-  is the C++11-compatible maintenance line, starting from release 3.4.0. It keeps the
-  SQLite 3.8.7 minimum and focuses on compatible bug fixes and backports without adopting
-  the breaking changes of 4.x. The core library supports C++11; some optional headers use C++14.
+| SQLiteCpp | Git branch | C++ | Minimum SQLite | Status |
+|-----------|------------|-----|----------------|--------|
+| 4.x | [`master`][master-branch] | C++17 | 3.38.0 | Active development |
+| 3.x | [`sqlitecpp-3.x`][3.x-branch] | C++11\* | 3.8.7 | Maintenance and bug fixes |
 
-The older [`sqlitecpp-3.4.x`](https://github.com/SRombauts/SQLiteCpp/tree/sqlitecpp-3.4.x)
-branch remains available for the 3.4.x series; ongoing C++11 maintenance targets `sqlitecpp-3.x`.
+\* Some optional headers require C++14.
+
+[master-branch]: https://github.com/SRombauts/SQLiteCpp/tree/master
+[3.x-branch]: https://github.com/SRombauts/SQLiteCpp/tree/sqlitecpp-3.x
 
 ## About SQLiteC++:
 

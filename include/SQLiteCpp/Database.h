@@ -361,7 +361,7 @@ public:
     }
 
     /**
-     * @brief Shortcut to execute a one step query and fetch the first column of the result.
+     * @brief Execute one step of a single SQL statement and fetch the first column of the result.
      *
      *  This is a shortcut to execute a simple statement with a single result.
      * This should be used only for non reusable queries (else you should use a Statement with bind()).
@@ -377,12 +377,12 @@ public:
      *
      * @return a temporary Column object with the first column of result.
      *
-     * @throw SQLite::Exception in case of error
+     * @throw SQLite::Exception on error or if anything except ASCII whitespace follows the terminating semicolon.
      */
     Column execAndGet(const char* apQuery);
 
     /**
-     * @brief Shortcut to execute a one step query and fetch the first column of the result.
+     * @brief Execute one step of a single SQL statement and fetch the first column of the result.
      *
      *  This is a shortcut to execute a simple statement with a single result.
      * This should be used only for non reusable queries (else you should use a Statement with bind()).
@@ -398,7 +398,7 @@ public:
      *
      * @return a temporary Column object with the first column of result.
      *
-     * @throw SQLite::Exception in case of error
+     * @throw SQLite::Exception on error or if anything except ASCII whitespace follows the terminating semicolon.
      */
     Column execAndGet(const std::string& aQuery)
     {

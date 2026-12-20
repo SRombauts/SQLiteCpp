@@ -101,6 +101,40 @@ TEST(Statement, invalid)
     EXPECT_THROW(query.exec(), SQLite::Exception); // exec() shall throw as it does not expect a result
 }
 
+TEST(Statement, rejectTrailingSql)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    db.exec("CREATE TABLE test (id INTEGER); INSERT INTO test VALUES (1)");
+
+    EXPECT_THROW(SQLite::Statement query(db, "DELETE FROM test WHERE id=?; DELETE FROM test WHERE id=?"),
+                 SQLite::Exception);
+    EXPECT_THROW(SQLite::Statement query(db, "DELETE FROM test; invalid SQL"), SQLite::Exception);
+    EXPECT_THROW(SQLite::Statement query(db, "SELECT 1; -- comment"), SQLite::Exception);
+    EXPECT_THROW(SQLite::Statement query(db, "SELECT 1; /* comment */"), SQLite::Exception);
+    EXPECT_THROW(SQLite::Statement query(db, "SELECT 1;;"), SQLite::Exception);
+    EXPECT_THROW(SQLite::Statement query(db, "SELECT 1;\xEF\xBB\xBF"), SQLite::Exception);
+    EXPECT_THROW(db.execAndGet("SELECT 1; SELECT 2"), SQLite::Exception);
+    db.exec("PRAGMA foreign_keys=OFF");
+    EXPECT_THROW(SQLite::Statement query(db, "SELECT 1; PRAGMA foreign_keys=ON"), SQLite::Exception);
+    EXPECT_EQ(nullptr, sqlite3_next_stmt(db.getHandle(), nullptr));
+    EXPECT_EQ(0, db.execAndGet("PRAGMA foreign_keys").getInt());
+    EXPECT_EQ(1, db.execAndGet("SELECT count(*) FROM test").getInt());
+}
+
+TEST(Statement, allowSingleStatementWithSemicolons)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    EXPECT_EQ(1, db.execAndGet("SELECT 1; \t\r\n\f\v").getInt());
+    SQLite::Statement query(db, "SELECT ';' /* comment */;");
+    ASSERT_TRUE(query.executeStep());
+    EXPECT_EQ(";", query.getColumn(0).getString());
+
+    db.exec("CREATE TABLE test (id INTEGER)");
+    SQLite::Statement trigger(db, "CREATE TRIGGER cleanup AFTER INSERT ON test BEGIN "
+                                  "DELETE FROM test WHERE id=0; DELETE FROM test WHERE id=1; END;");
+    trigger.exec();
+}
+
 SQLite::Statement StatementBuilder(SQLite::Database& aDb, const char* apQuery)
 {
     return SQLite::Statement(aDb, apQuery);

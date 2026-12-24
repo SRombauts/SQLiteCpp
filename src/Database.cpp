@@ -403,6 +403,10 @@ Header Database::getHeaderInfo(const std::string& aFilename)
     };
 
     h.pageSizeBytes = (static_cast<std::uint32_t>(buf[16]) << 8) | static_cast<std::uint32_t>(buf[17]);
+    if (h.pageSizeBytes == 1)
+    {
+        h.pageSizeBytes = 65536;
+    }
     h.fileFormatWriteVersion = buf[18];
     h.fileFormatReadVersion = buf[19];
     h.reservedSpaceBytes = buf[20];

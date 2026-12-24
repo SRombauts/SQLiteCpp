@@ -16,6 +16,8 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
+      - name: Restore files listed by CMake
+        run: git restore --source=e8f86d22373064fe04d2677da90a060fadb99f11 -- .github/workflows
       - name: Confirm Windows uses a legacy ANSI code page
         shell: pwsh
         run: |
@@ -61,6 +63,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Restore files listed by CMake
+        run: git restore --source=e8f86d22373064fe04d2677da90a060fadb99f11 -- .github/workflows
       - name: Install 32-bit GCC and glibc
         run: |
           sudo apt-get update

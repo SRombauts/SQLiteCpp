@@ -1,7 +1,7 @@
 /**
  * @file column_metadata.cpp
  * @ingroup tests
- * @brief Check column metadata through the public Meson dependency.
+ * @brief Check column metadata through the public dependency.
  */
 
 #include <SQLiteCpp/SQLiteCpp.h>
@@ -11,11 +11,11 @@
 
 #if SQLITECPP_EXPECT_COLUMN_METADATA
 #ifndef SQLITE_ENABLE_COLUMN_METADATA
-#error "The Meson dependency must expose enabled column metadata APIs"
+#error "The dependency must expose enabled column metadata APIs"
 #endif
 #else
 #ifdef SQLITE_ENABLE_COLUMN_METADATA
-#error "The Meson dependency must not enable disabled column metadata APIs"
+#error "The dependency must not enable disabled column metadata APIs"
 #endif
 #endif
 

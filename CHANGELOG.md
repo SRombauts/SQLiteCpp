@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix keyless database readability detection and add `hasSQLiteHeader()` (#608)
 - Refresh cached result-column metadata after SQLite reprepares a statement (#598)
 - Fix Transaction cleanup after explicit or automatic rollback (#586)
+- Report 65536 for the maximum page size in getHeaderInfo (#631)
 
 ### Added
 

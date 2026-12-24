@@ -16,12 +16,30 @@ jobs:
         - {
             name: "Ubuntu Latest GCC",
             os: ubuntu-latest,
-            generator: "Unix Makefiles",
+            internal_sqlite: "OFF",
+            shared: "OFF",
+            omit_load_extension: "ON",
+          }
+        - {
+            name: "Ubuntu bundled SQLite static",
+            os: ubuntu-latest,
+            internal_sqlite: "ON",
+            shared: "OFF",
+            omit_load_extension: "OFF",
+          }
+        - {
+            name: "Ubuntu system SQLite shared",
+            os: ubuntu-latest,
+            internal_sqlite: "OFF",
+            shared: "ON",
+            omit_load_extension: "ON",
           }
         - {
             name: "macOS Latest Clang",
             os: macos-latest,
-            generator: "Unix Makefiles",
+            internal_sqlite: "OFF",
+            shared: "OFF",
+            omit_load_extension: "ON",
           }
 
     steps:
@@ -30,7 +48,24 @@ jobs:
       with:
         submodules: recursive
     - run: mkdir build
-    - run: cmake -G "Unix Makefiles" -DCMAKE_VERBOSE_MAKEFILE=ON -DCMAKE_BUILD_TYPE=Debug -DSQLITECPP_INTERNAL_SQLITE=OFF -DSQLITE_OMIT_LOAD_EXTENSION=ON -DSQLITECPP_BUILD_TESTS=ON -DSQLITECPP_BUILD_EXAMPLES=ON -DSQLITECPP_RUN_CPPCHECK=OFF -DSQLITECPP_RUN_CPPLINT=OFF .. 
+    - run: >-
+        cmake -G "Unix Makefiles" -DCMAKE_VERBOSE_MAKEFILE=ON -DCMAKE_BUILD_TYPE=Debug
+        -DSQLITECPP_INTERNAL_SQLITE=${{ matrix.config.internal_sqlite }}
+        -DBUILD_SHARED_LIBS=${{ matrix.config.shared }}
+        -DSQLITE_OMIT_LOAD_EXTENSION=${{ matrix.config.omit_load_extension }}
+        -DSQLITECPP_BUILD_TESTS=ON -DSQLITECPP_BUILD_EXAMPLES=ON
+        -DSQLITECPP_RUN_CPPCHECK=OFF -DSQLITECPP_RUN_CPPLINT=OFF ..
       working-directory: build
     - run: cmake --build build --config Debug
     - run: ctest --verbose --output-on-failure --test-dir build
+    - name: Build a consumer with the installed pkg-config file
+      if: runner.os == 'Linux'
+      run: |
+        cmake --install build --prefix "$RUNNER_TEMP/stage"
+        pc=$(find "$RUNNER_TEMP/stage" -name sqlitecpp.pc -print -quit)
+        test -n "$pc"
+        args=()
+        if [[ "${{ matrix.config.shared }}" == "OFF" ]]; then
+          args+=(--static)
+        fi
+        bash tests/consumer/pkgconfig.sh "$(dirname "$pc")" build/pkgconfig_consumer "${args[@]}"

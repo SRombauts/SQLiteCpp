@@ -1,0 +1,11 @@
+prefix=${pcfiledir}/@PC_PREFIX@
+libdir=${prefix}/@PC_LIBDIR@
+includedir=${prefix}/@PC_INCLUDEDIR@
+
+Name: sqlitecpp
+Description: C++ wrapper for SQLite3
+Version: @PROJECT_VERSION@
+Requires.private: @PC_REQUIRES@
+Libs: -L${libdir} -l$<TARGET_FILE_BASE_NAME:SQLiteCpp>
+Libs.private: @PC_LIBS@
+Cflags: -I${includedir}@PC_DEFINES@

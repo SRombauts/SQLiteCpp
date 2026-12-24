@@ -415,6 +415,42 @@ if (SQLITECPP_INSTALL)
         ${CMAKE_CURRENT_BINARY_DIR}/cmake/${PROJECT_NAME}Config.cmake
         ${CMAKE_CURRENT_BINARY_DIR}/cmake/${PROJECT_NAME}ConfigVersion.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME})
+
+    # Keep sqlitecpp.pc relocatable, including for multiarch libdirs and cmake --install --prefix.
+    file(RELATIVE_PATH PC_PREFIX "${CMAKE_INSTALL_FULL_LIBDIR}/pkgconfig" "${CMAKE_INSTALL_PREFIX}")
+    file(RELATIVE_PATH PC_LIBDIR "${CMAKE_INSTALL_PREFIX}" "${CMAKE_INSTALL_FULL_LIBDIR}")
+    file(RELATIVE_PATH PC_INCLUDEDIR "${CMAKE_INSTALL_PREFIX}" "${CMAKE_INSTALL_FULL_INCLUDEDIR}")
+
+    set(PC_REQUIRES "")
+    set(PC_LIBS "")
+    if (SQLITECPP_INTERNAL_SQLITE)
+        # The bundled library is installed alongside SQLiteCpp without its own .pc file.
+        set(PC_LIBS "-l$<TARGET_FILE_BASE_NAME:sqlite3>")
+    elseif (SQLITE_HAS_CODEC)
+        set(PC_REQUIRES "sqlcipher")
+    else()
+        set(PC_REQUIRES "sqlite3 >= 3.38.0")
+    endif()
+    if (UNIX)
+        list(APPEND PC_LIBS ${CMAKE_THREAD_LIBS_INIT})
+        foreach(lib IN LISTS CMAKE_DL_LIBS)
+            list(APPEND PC_LIBS "-l${lib}")
+        endforeach()
+    endif()
+    list(JOIN PC_LIBS " " PC_LIBS)
+
+    set(PC_DEFINES "")
+    get_target_property(definitions SQLiteCpp INTERFACE_COMPILE_DEFINITIONS)
+    if (definitions)
+        foreach(definition IN LISTS definitions)
+            string(APPEND PC_DEFINES " -D${definition}")
+        endforeach()
+    endif()
+
+    configure_file(cmake/sqlitecpp.pc.in cmake/sqlitecpp.pc.gen @ONLY)
+    set(pc_file "${CMAKE_CURRENT_BINARY_DIR}/cmake/$<CONFIG>/sqlitecpp.pc")
+    file(GENERATE OUTPUT "${pc_file}" INPUT "${CMAKE_CURRENT_BINARY_DIR}/cmake/sqlitecpp.pc.gen")
+    install(FILES "${pc_file}" DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
 endif (SQLITECPP_INSTALL)
 
 # Optional additional targets:

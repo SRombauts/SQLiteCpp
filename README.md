@@ -208,6 +208,16 @@ meson compile -C builddir
 
 ### Installation
 
+CMake installs `sqlitecpp.pc` alongside the CMake package. To link an application against
+a static installation, use:
+
+```sh
+c++ -std=c++17 main.cpp $(pkg-config --cflags --libs --static sqlitecpp)
+```
+
+Omit `--static` for a shared installation. For a custom prefix, add the installation's
+`lib/pkgconfig` directory (or its multiarch equivalent) to `PKG_CONFIG_PATH`.
+
 To use this wrapper, you need to add the SQLiteC++ source files from the src/ directory
 in your project code base, and compile/link against the sqlite library.
 

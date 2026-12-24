@@ -607,6 +607,21 @@ TEST(Database, getHeaderInfo)
     remove("test.db3");
 }
 
+TEST(Database, getHeaderInfoMaxPageSize)
+{
+    remove("test.db3");
+    {
+        SQLite::Database db("test.db3", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+        db.exec("PRAGMA page_size = 65536");
+        db.exec("CREATE TABLE test (id INTEGER PRIMARY KEY, value TEXT)");
+        EXPECT_EQ(65536, db.execAndGet("PRAGMA page_size").getInt());
+
+        const SQLite::Header h = db.getHeaderInfo();
+        EXPECT_EQ(h.pageSizeBytes, 65536);
+    }
+    remove("test.db3");
+}
+
 TEST(Database, hasSQLiteHeader)
 {
     remove("test.db3");

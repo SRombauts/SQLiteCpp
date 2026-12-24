@@ -577,13 +577,12 @@ public:
     /**
     * @brief Test whether a file has the standard SQLite database signature.
     *
-    * Reads and compares the first 16 bytes through SQLite's default VFS
-    * without opening a database connection.
+    * Reads and compares the first 16 bytes without opening a database connection.
     * An encrypted or corrupt database may still have this signature.
     *
     * @param[in] aFilename UTF-8 path to the database file
     * @return true if the file starts with the SQLite format signature
-    * @throw SQLite::Exception if the file cannot be opened or read
+    * @throw SQLite::Exception if the file cannot be opened
     */
     static bool hasSQLiteHeader(const std::string& aFilename);
 

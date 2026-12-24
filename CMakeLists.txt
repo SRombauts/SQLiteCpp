@@ -415,7 +415,10 @@ if (SQLITECPP_INSTALL)
         ${CMAKE_CURRENT_BINARY_DIR}/cmake/${PROJECT_NAME}Config.cmake
         ${CMAKE_CURRENT_BINARY_DIR}/cmake/${PROJECT_NAME}ConfigVersion.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME})
+endif (SQLITECPP_INSTALL)
 
+# Do not assume which pkg-config module describes a caller-provided SQLite target.
+if (SQLITECPP_INSTALL AND (SQLITECPP_INTERNAL_SQLITE OR SQLITECPP_FIND_SQLITE))
     # Keep sqlitecpp.pc relocatable, including for multiarch libdirs and cmake --install --prefix.
     file(RELATIVE_PATH PC_PREFIX "${CMAKE_INSTALL_FULL_LIBDIR}/pkgconfig" "${CMAKE_INSTALL_PREFIX}")
     file(RELATIVE_PATH PC_LIBDIR "${CMAKE_INSTALL_PREFIX}" "${CMAKE_INSTALL_FULL_LIBDIR}")
@@ -451,7 +454,7 @@ if (SQLITECPP_INSTALL)
     set(pc_file "${CMAKE_CURRENT_BINARY_DIR}/cmake/$<CONFIG>/sqlitecpp.pc")
     file(GENERATE OUTPUT "${pc_file}" INPUT "${CMAKE_CURRENT_BINARY_DIR}/cmake/sqlitecpp.pc.gen")
     install(FILES "${pc_file}" DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
-endif (SQLITECPP_INSTALL)
+endif ()
 
 # Optional additional targets:
 

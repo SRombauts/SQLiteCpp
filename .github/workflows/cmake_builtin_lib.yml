@@ -69,3 +69,12 @@ jobs:
           args+=(--static)
         fi
         bash tests/consumer/pkgconfig.sh "$(dirname "$pc")" build/pkgconfig_consumer "${args[@]}"
+    - name: Install with a caller-provided SQLite target
+      if: runner.os == 'Linux' && matrix.config.internal_sqlite == 'OFF' && matrix.config.shared == 'OFF'
+      run: |
+        cmake -S tests/consumer -B build/custom-sqlite -DSQLITECPP_TEST_CUSTOM_SQLITE=ON
+        cmake --build build/custom-sqlite --parallel 2
+        ctest --test-dir build/custom-sqlite --output-on-failure
+        cmake --install build/custom-sqlite --prefix "$RUNNER_TEMP/custom-sqlite"
+        test -n "$(find "$RUNNER_TEMP/custom-sqlite" -name SQLiteCppConfig.cmake -print -quit)"
+        test -z "$(find "$RUNNER_TEMP/custom-sqlite" -name sqlitecpp.pc -print -quit)"

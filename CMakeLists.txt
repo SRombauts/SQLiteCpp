@@ -419,10 +419,22 @@ endif (SQLITECPP_INSTALL)
 
 # Do not assume which pkg-config module describes a caller-provided SQLite target.
 if (SQLITECPP_INSTALL AND (SQLITECPP_INTERNAL_SQLITE OR SQLITECPP_FIND_SQLITE))
-    # Keep sqlitecpp.pc relocatable, including for multiarch libdirs and cmake --install --prefix.
-    file(RELATIVE_PATH PC_PREFIX "${CMAKE_INSTALL_FULL_LIBDIR}/pkgconfig" "${CMAKE_INSTALL_PREFIX}")
-    file(RELATIVE_PATH PC_LIBDIR "${CMAKE_INSTALL_PREFIX}" "${CMAKE_INSTALL_FULL_LIBDIR}")
-    file(RELATIVE_PATH PC_INCLUDEDIR "${CMAKE_INSTALL_PREFIX}" "${CMAKE_INSTALL_FULL_INCLUDEDIR}")
+    # Relocate relative install directories, but preserve explicit absolute paths.
+    if (IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
+        set(PC_PREFIX "${CMAKE_INSTALL_PREFIX}")
+        set(PC_LIBDIR "${CMAKE_INSTALL_FULL_LIBDIR}")
+    else ()
+        file(RELATIVE_PATH PC_PREFIX "${CMAKE_INSTALL_FULL_LIBDIR}/pkgconfig" "${CMAKE_INSTALL_PREFIX}")
+        set(PC_PREFIX "\${pcfiledir}/${PC_PREFIX}")
+        file(RELATIVE_PATH PC_LIBDIR "${CMAKE_INSTALL_PREFIX}" "${CMAKE_INSTALL_FULL_LIBDIR}")
+        set(PC_LIBDIR "\${prefix}/${PC_LIBDIR}")
+    endif ()
+    if (IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}")
+        set(PC_INCLUDEDIR "${CMAKE_INSTALL_FULL_INCLUDEDIR}")
+    else ()
+        file(RELATIVE_PATH PC_INCLUDEDIR "${CMAKE_INSTALL_PREFIX}" "${CMAKE_INSTALL_FULL_INCLUDEDIR}")
+        set(PC_INCLUDEDIR "\${prefix}/${PC_INCLUDEDIR}")
+    endif ()
 
     set(PC_REQUIRES "")
     set(PC_LIBS "")
@@ -453,7 +465,26 @@ if (SQLITECPP_INSTALL AND (SQLITECPP_INTERNAL_SQLITE OR SQLITECPP_FIND_SQLITE))
     configure_file(cmake/sqlitecpp.pc.in cmake/sqlitecpp.pc.gen @ONLY)
     set(pc_file "${CMAKE_CURRENT_BINARY_DIR}/cmake/$<CONFIG>/sqlitecpp.pc")
     file(GENERATE OUTPUT "${pc_file}" INPUT "${CMAKE_CURRENT_BINARY_DIR}/cmake/sqlitecpp.pc.gen")
-    install(FILES "${pc_file}" DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+    if (IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
+        install(FILES "${pc_file}" DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+    else ()
+        # pkgconf escapes spaces in pcfiledir before expanding quoted flags.
+        # Use the effective prefix when the pkgconfig directory contains spaces.
+        string(CONFIGURE [=[
+            set(sqlitecpp_pc_file "@pc_file@")
+            if ("${CMAKE_INSTALL_PREFIX}/@CMAKE_INSTALL_LIBDIR@" MATCHES " ")
+                file(READ "${sqlitecpp_pc_file}" sqlitecpp_pc_contents)
+                string(REGEX REPLACE "^prefix=[^\n]*" "prefix=${CMAKE_INSTALL_PREFIX}"
+                    sqlitecpp_pc_contents "${sqlitecpp_pc_contents}")
+                string(SHA256 sqlitecpp_pc_prefix_id "${CMAKE_INSTALL_PREFIX}")
+                set(sqlitecpp_pc_file "@CMAKE_CURRENT_BINARY_DIR@/cmake/$<CONFIG>/${sqlitecpp_pc_prefix_id}/sqlitecpp.pc")
+                file(WRITE "${sqlitecpp_pc_file}" "${sqlitecpp_pc_contents}")
+            endif ()
+            file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/@CMAKE_INSTALL_LIBDIR@/pkgconfig"
+                TYPE FILE FILES "${sqlitecpp_pc_file}")
+        ]=] pc_install_code @ONLY)
+        install(CODE "${pc_install_code}")
+    endif ()
 endif ()
 
 # Optional additional targets:

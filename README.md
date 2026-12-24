@@ -209,14 +209,20 @@ meson compile -C builddir
 ### Installation
 
 CMake installs `sqlitecpp.pc` alongside the CMake package. To link an application against
-a static installation, use:
+a static installation, use `xargs` to preserve spaces in paths escaped by `pkg-config`.
 
 ```sh
-c++ -std=c++17 main.cpp $(pkg-config --cflags --libs --static sqlitecpp)
+flags=$(pkg-config --cflags --libs --static sqlitecpp) &&
+    printf '%s\n' "$flags" | xargs c++ -std=c++17 main.cpp
 ```
 
 Omit `--static` for a shared installation. For a custom prefix, add the installation's
 `lib/pkgconfig` directory (or its multiarch equivalent) to `PKG_CONFIG_PATH`.
+Relative installation directories support `cmake --install --prefix`; absolute
+`CMAKE_INSTALL_LIBDIR` or `CMAKE_INSTALL_INCLUDEDIR` paths remain fixed.
+If the pkg-config directory contains spaces, the installed file records the prefix
+used at install time. Reinstall with `cmake --install --prefix` to change it.
+With an absolute library directory, use the configured installation prefix.
 For external SQLite or SQLCipher, the corresponding `sqlite3.pc` or `sqlcipher.pc`
 must also be available to pkg-config and describe the selected dependency.
 When supplying a custom `SQLite::SQLite3` target with `SQLITECPP_FIND_SQLITE=OFF`

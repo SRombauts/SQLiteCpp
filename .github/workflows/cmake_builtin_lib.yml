@@ -28,6 +28,13 @@ jobs:
             omit_load_extension: "OFF",
           }
         - {
+            name: "Ubuntu bundled SQLite shared",
+            os: ubuntu-latest,
+            internal_sqlite: "ON",
+            shared: "ON",
+            omit_load_extension: "OFF",
+          }
+        - {
             name: "Ubuntu system SQLite shared",
             os: ubuntu-latest,
             internal_sqlite: "OFF",
@@ -64,11 +71,20 @@ jobs:
         cmake --install build --prefix "$RUNNER_TEMP/stage"
         pc=$(find "$RUNNER_TEMP/stage" -name sqlitecpp.pc -print -quit)
         test -n "$pc"
+        libdir=$(PKG_CONFIG_PATH="$(dirname "$pc")" pkg-config --variable=libdir sqlitecpp)
         args=()
         if [[ "${{ matrix.config.shared }}" == "OFF" ]]; then
+          test -f "$libdir/libsqlitecpp.a"
           args+=(--static)
+        else
+          readelf -d "$libdir/libsqlitecpp.so" | grep -F 'Library soname: [libsqlitecpp.so.1]'
         fi
         bash tests/consumer/pkgconfig.sh "$(dirname "$pc")" build/pkgconfig_consumer "${args[@]}"
+    - name: Verify the shared SQLite link flag
+      if: runner.os == 'Linux' && matrix.config.shared == 'ON'
+      run: |
+        pc=$(find "$RUNNER_TEMP/stage" -name sqlitecpp.pc -print -quit)
+        PKG_CONFIG_PATH="$(dirname "$pc")" pkg-config --libs-only-l sqlitecpp | grep -qw -- '-lsqlite3'
     - name: Install with a caller-provided SQLite target
       if: runner.os == 'Linux' && matrix.config.internal_sqlite == 'OFF' && matrix.config.shared == 'OFF'
       run: |
@@ -79,7 +95,7 @@ jobs:
         test -n "$(find "$RUNNER_TEMP/custom-sqlite" -name SQLiteCppConfig.cmake -print -quit)"
         test -z "$(find "$RUNNER_TEMP/custom-sqlite" -name sqlitecpp.pc -print -quit)"
     - name: Test pkg-config installation paths with spaces
-      if: runner.os == 'Linux' && matrix.config.internal_sqlite == 'ON'
+      if: runner.os == 'Linux' && matrix.config.internal_sqlite == 'ON' && matrix.config.shared == 'OFF'
       run: |
         cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/configured-prefix" \
           -DCMAKE_INSTALL_LIBDIR=lib/test-multiarch
@@ -101,7 +117,7 @@ jobs:
         test "$(PKG_CONFIG_PATH="$pcdir" pkg-config --variable=libdir sqlitecpp)" = "$RUNNER_TEMP/absolute lib"
         bash tests/consumer/pkgconfig.sh "$pcdir" build/pkgconfig_consumer --static
     - name: Link an installed static ASan build through pkg-config
-      if: runner.os == 'Linux' && matrix.config.internal_sqlite == 'ON'
+      if: runner.os == 'Linux' && matrix.config.internal_sqlite == 'ON' && matrix.config.shared == 'OFF'
       env:
         CC: clang
         CXX: clang++

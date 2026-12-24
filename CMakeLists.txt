@@ -439,11 +439,14 @@ if (SQLITECPP_INSTALL AND (SQLITECPP_INTERNAL_SQLITE OR SQLITECPP_FIND_SQLITE))
         set(PC_INCLUDEDIR "\${prefix}/${PC_INCLUDEDIR}")
     endif ()
 
+    # Expose SQLite's link flags even for shared consumers so the linker can find
+    # the dependency when it is installed outside the system library search path.
     set(PC_REQUIRES "")
+    set(PC_SQLITE_LIB "")
     set(PC_LIBS "")
     if (SQLITECPP_INTERNAL_SQLITE)
         # The bundled library is installed alongside SQLiteCpp without its own .pc file.
-        set(PC_LIBS "-l$<TARGET_FILE_BASE_NAME:sqlite3>")
+        set(PC_SQLITE_LIB "-l$<TARGET_FILE_BASE_NAME:sqlite3>")
     elseif (SQLITE_HAS_CODEC)
         set(PC_REQUIRES "sqlcipher")
     else()

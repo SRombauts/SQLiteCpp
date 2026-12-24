@@ -607,6 +607,21 @@ TEST(Database, getHeaderInfo)
     remove("test.db3");
 }
 
+TEST(Database, getHeaderInfoMaxPageSize)
+{
+    remove("test.db3");
+    {
+        SQLite::Database db("test.db3", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+        db.exec("PRAGMA page_size = 65536");
+        db.exec("CREATE TABLE test (id INTEGER PRIMARY KEY, value TEXT)");
+        EXPECT_EQ(65536, db.execAndGet("PRAGMA page_size").getInt());
+
+        const SQLite::Header h = db.getHeaderInfo();
+        EXPECT_EQ(h.pageSizeBytes, 65536);
+    }
+    remove("test.db3");
+}
+
 TEST(Database, sqliteHeaderUtf8Filename)
 {
     sqlite3_vfs* pVfs = sqlite3_vfs_find(nullptr);
@@ -639,11 +654,12 @@ TEST(Database, sqliteHeaderUtf8Filename)
     db.exec("CREATE TABLE test (id INTEGER PRIMARY KEY, value TEXT)");
     db.exec("PRAGMA main.user_version = 12345");
 
-    EXPECT_TRUE(SQLite::Database::hasSQLiteHeader(filename));
-
-    const SQLite::Header h = db.getHeaderInfo();
-    EXPECT_STREQ("SQLite format 3", reinterpret_cast<const char*>(h.headerStr));
-    EXPECT_EQ(12345u, h.userVersion);
+    EXPECT_NO_THROW(EXPECT_TRUE(SQLite::Database::hasSQLiteHeader(filename)));
+    EXPECT_NO_THROW({
+        const SQLite::Header h = db.getHeaderInfo();
+        EXPECT_STREQ("SQLite format 3", reinterpret_cast<const char*>(h.headerStr));
+        EXPECT_EQ(12345u, h.userVersion);
+    });
 }
 
 TEST(Database, hasSQLiteHeader)

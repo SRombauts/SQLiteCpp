@@ -7,7 +7,7 @@ description: SQLiteCpp coding standards and API rules for core edits, public hea
 
 ## Non-negotiables
 - RAII only: acquire in constructors, release in destructors.
-- Never throw in destructors; use `SQLITECPP_ASSERT()` instead.
+- Never throw in destructors; use best-effort cleanup for runtime failures.
 - C++17 is the project minimum. Do not require C++20 without an explicit baseline change.
 - Public API headers must not include `sqlite3.h`.
 - Include the standard headers that declare the facilities a public header uses; do not rely on transitive includes.
@@ -17,6 +17,8 @@ description: SQLiteCpp coding standards and API rules for core edits, public hea
 ## Error handling
 - Throw `SQLite::Exception` for errors in throwing APIs.
 - Use `tryExec()`, `tryExecuteStep()`, `tryReset()` for error codes.
+- Prefer non-throwing cleanup APIs in destructors. Reserve `SQLITECPP_ASSERT()` for programming invariants,
+  not recoverable SQLite errors such as automatic transaction rollback.
 
 ## Documentation and style
 - Doxygen required for public API (`@brief`, `@param`, `@return`, `@throw`).

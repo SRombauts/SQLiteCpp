@@ -11,7 +11,6 @@
 #include <SQLiteCpp/Transaction.h>
 
 #include <SQLiteCpp/Database.h>
-#include <SQLiteCpp/Assertion.h>
 
 #include <sqlite3.h>
 
@@ -46,46 +45,41 @@ Transaction::Transaction(Database &aDatabase) :
     mDatabase.exec("BEGIN TRANSACTION");
 }
 
-// Safely rollback the transaction if it has not been committed.
+// Safely rollback the transaction if it has not already been committed or rolled back.
 Transaction::~Transaction()
 {
-    if (false == mbCommited)
+    if (!mbFinished && !sqlite3_get_autocommit(mDatabase.getHandle()))
     {
-        try
-        {
-            mDatabase.exec("ROLLBACK TRANSACTION");
-        }
-        catch (...)
-        {
-            // Never throw an exception in a destructor: error if already rollbacked, but no harm is caused by this.
-        }
+        // Best-effort rollback. SQLite may already have rolled back the transaction on error.
+        (void)mDatabase.tryExec("ROLLBACK TRANSACTION");
     }
 }
 
 // Commit the transaction.
 void Transaction::commit()
 {
-    if (false == mbCommited)
+    if (!mbFinished)
     {
         mDatabase.exec("COMMIT TRANSACTION");
-        mbCommited = true;
+        mbFinished = true;
     }
     else
     {
-        throw SQLite::Exception("Transaction already committed.");
+        throw SQLite::Exception("Transaction already finished.");
     }
 }
 
 // Rollback the transaction
 void Transaction::rollback()
 {
-    if (false == mbCommited)
+    if (!mbFinished)
     {
         mDatabase.exec("ROLLBACK TRANSACTION");
+        mbFinished = true;
     }
     else
     {
-        throw SQLite::Exception("Transaction already committed.");
+        throw SQLite::Exception("Transaction already finished.");
     }
 }
 

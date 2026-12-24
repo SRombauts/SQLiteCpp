@@ -16,6 +16,7 @@
 #include <SQLiteCpp/Exception.h>
 
 #include <sqlite3.h>
+#include <cstring>
 
 // check for if SQLite3 version >= 3.14.0
 #if SQLITE_VERSION_NUMBER < 3014000
@@ -462,15 +463,18 @@ Statement::RowIterator Statement::end()
 Statement::TStatementPtr Statement::prepareStatement()
 {
     sqlite3_stmt* statement;
-    const int ret = sqlite3_prepare_v2(mpSQLite, mQuery.c_str(), static_cast<int>(mQuery.size()), &statement, nullptr);
+    const char* pTail = nullptr;
+    const int ret = sqlite3_prepare_v2(mpSQLite, mQuery.c_str(), static_cast<int>(mQuery.size()), &statement, &pTail);
     if (SQLITE_OK != ret)
     {
         throw SQLite::Exception(mpSQLite, ret);
     }
-    return Statement::TStatementPtr(statement, [](sqlite3_stmt* stmt)
-        {
-            sqlite3_finalize(stmt);
-        });
+    TStatementPtr prepared(statement, sqlite3_finalize);
+    if (pTail && pTail[std::strspn(pTail, " \t\n\r\f\v")] != '\0')
+    {
+        throw SQLite::Exception("Unexpected text after the first SQL statement.");
+    }
+    return prepared;
 }
 
 // Return prepered statement object or throw

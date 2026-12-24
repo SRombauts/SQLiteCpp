@@ -56,22 +56,28 @@ class SQLITECPP_API Statement
 {
 public:
     /**
-     * @brief Compile and register the SQL query for the provided SQLite Database Connection
+     * @brief Prepare a single SQL statement. Only ASCII whitespace may follow the terminating semicolon.
      *
      * @param[in] aDatabase the SQLite Database Connection
      * @param[in] apQuery   an UTF-8 encoded query string
      *
-     * Exception is thrown in case of error, then the Statement object is NOT constructed.
+     * @throw SQLite::Exception if preparation fails or unexpected text follows the statement.
+     * @warning Preparing the first statement may have side effects (e.g. PRAGMA), even if trailing SQL is rejected.
+     * @see Database::exec() for multiple statements without bound parameters.
+     * @see Transaction for executing separate bound statements atomically.
      */
     Statement(const Database& aDatabase, const char* apQuery);
 
     /**
-     * @brief Compile and register the SQL query for the provided SQLite Database Connection
+     * @brief Prepare a single SQL statement. Only ASCII whitespace may follow the terminating semicolon.
      *
      * @param[in] aDatabase the SQLite Database Connection
      * @param[in] aQuery    an UTF-8 encoded query string
      *
-     * Exception is thrown in case of error, then the Statement object is NOT constructed.
+     * @throw SQLite::Exception if preparation fails or unexpected text follows the statement.
+     * @warning Preparing the first statement may have side effects (e.g. PRAGMA), even if trailing SQL is rejected.
+     * @see Database::exec() for multiple statements without bound parameters.
+     * @see Transaction for executing separate bound statements atomically.
      */
     Statement(const Database& aDatabase, const std::string& aQuery) :
         Statement(aDatabase, aQuery.c_str())
@@ -581,7 +587,8 @@ public:
      *
      * @see executeStep() execute a step of the prepared query to fetch one row of results
      * @see tryExecuteStep() try to execute a step of the prepared query to fetch one row of results, returning the sqlite result code.
-     * @see Database::exec() is a shortcut to execute one or multiple statements without results
+     * @see Database::exec() to execute multiple SQL statements without parameter binding or result rows.
+     * @see Transaction to execute separate bound statements atomically.
      *
      * @return number of row modified by this SQL statement (INSERT, UPDATE or DELETE)
      *

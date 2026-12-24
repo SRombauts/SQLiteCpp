@@ -18,15 +18,15 @@ SQLiteC++ (SQLiteCpp) is a lean and easy to use C++ SQLite3 wrapper.
 
 ## Supported release lines
 
-- **SQLiteCpp 4.x (`master`)** is the actively developed line. It requires C++17 and
-  SQLite 3.38.0 or newer, and may introduce API/ABI-breaking changes.
-- **SQLiteCpp 3.x ([`sqlitecpp-3.x`](https://github.com/SRombauts/SQLiteCpp/tree/sqlitecpp-3.x))**
-  is the C++11-compatible maintenance line, starting from release 3.4.0. It keeps the
-  SQLite 3.8.7 minimum and focuses on compatible bug fixes and backports without adopting
-  the breaking changes of 4.x. The core library supports C++11; some optional headers use C++14.
+| SQLiteCpp | Git branch | C++ | Minimum SQLite | Status |
+|-----------|------------|-----|----------------|--------|
+| 4.x | [`master`][master-branch] | C++17 | 3.38.0 | Active development |
+| 3.x | [`sqlitecpp-3.x`][3.x-branch] | C++11\* | 3.8.7 | Maintenance and bug fixes |
 
-The older [`sqlitecpp-3.4.x`](https://github.com/SRombauts/SQLiteCpp/tree/sqlitecpp-3.4.x)
-branch remains available for the 3.4.x series; ongoing C++11 maintenance targets `sqlitecpp-3.x`.
+\* Some optional headers require C++14.
+
+[master-branch]: https://github.com/SRombauts/SQLiteCpp/tree/master
+[3.x-branch]: https://github.com/SRombauts/SQLiteCpp/tree/sqlitecpp-3.x
 
 ## About SQLiteC++:
 
@@ -99,38 +99,11 @@ and the CMake compatibility workflow also exercises C++20.
 - Visual Studio 2017 15.9 (MSVC 19.16 / v141 toolset 14.16) or newer when using MSVC
 - exception support (the class Exception inherits from std::runtime_error)
 - the SQLite library (3.38.0 minimum, released 2022-02-22), either by linking to it dynamically or statically
-  (install the libsqlite3-dev package under Debian/Ubuntu/Mint Linux),
+  (install the libsqlite3-dev package under Debian/Ubuntu/Mint Linux, or sqlite3-devel under openSUSE),
   or by adding its source file in your project code base (source code provided in src/sqlite3 for Windows),
   with the `SQLITE_ENABLE_COLUMN_METADATA` macro defined (see http://www.sqlite.org/compile.html#enable_column_metadata).
 
 ## Getting started
-### Installation
-
-To use this wrapper, you need to add the SQLiteC++ source files from the src/ directory
-in your project code base, and compile/link against the sqlite library.
-
-The easiest way to do this is to add the wrapper as a library.
-The "CMakeLists.txt" file defining the static library is provided in the root directory,
-so you simply have to add_subdirectory(SQLiteCpp) to you main CMakeLists.txt
-and link to the "SQLiteCpp" wrapper library.
-
-Example for Linux:
-```cmake
-add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/thirdparty/SQLiteCpp)
-
-add_executable(main src/main.cpp)
-target_link_libraries(main
-  SQLiteCpp
-  sqlite3
-  pthread
-  dl
-  )
-```
-Thus this SQLiteCpp repository can be directly used as a Git submodule.
-See the [SQLiteCpp_Example](https://github.com/SRombauts/SQLiteCpp_Example) side repository for a standalone "from scratch" example.
-
-Under Debian/Ubuntu/Mint Linux, you can install the libsqlite3-dev package if you don't want to use the embedded sqlite3 library.
-
 ### Building example and unit-tests:
 
 Use git to clone the repository. Then init and update submodule "googletest".
@@ -140,35 +113,6 @@ git clone https://github.com/SRombauts/SQLiteCpp.git
 cd SQLiteCpp
 git submodule init
 git submodule update
-```
-
-### Installing SQLiteCpp (vcpkg)
-
-Alternatively, you can build and install SQLiteCpp using [vcpkg](https://github.com/Microsoft/vcpkg/) dependency manager:
-
-```bash or powershell
-git clone https://github.com/Microsoft/vcpkg.git
-cd vcpkg
-./bootstrap-vcpkg.sh
-./vcpkg integrate install
-./vcpkg install sqlitecpp
-```
-
-The SQLiteCpp port in vcpkg is kept up to date by Microsoft team members and community contributors. If the version is out of date, please [create an issue or pull request](https://github.com/Microsoft/vcpkg) on the vcpkg repository.
-
-
-#### Using SQLiteCpp on a system-wide installation
-
-If you installed this package to your system, a `SQLiteCppConfig.cmake` file will be generated & installed to your system.
-This file lets you link against the SQLiteCpp library for use in your Cmake project.
-
-Here's an example of using this in your CMakeLists.txt
-```cmake
-# You can optionally define a minimum version in this call
-find_package(SQLiteCpp REQUIRED)
-# For this example, lets say you created an target with add_executable (or add_library) called "my_target"
-# You can optionally declare PUBLIC or PRIVATE linkage here, depending on your needs.
-target_link_libraries(my_target PRIVATE SQLiteCpp)
 ```
 
 #### CMake and tests
@@ -235,6 +179,15 @@ sudo apt install python3 python3-pip
 pip install meson
 ```
 
+openSUSE:
+
+```sh
+# install gcc(compiler toolchain) and ninja (recommended build system)
+sudo zypper install -y gcc gcc-c++ ninja
+# install meson
+sudo zypper install -y meson
+```
+
 for example you can build the library using the default options with:
 
 ```sh
@@ -251,6 +204,89 @@ or if you wish to build with tests and examples:
 meson setup builddir -DSQLITECPP_BUILD_TESTS=true -DSQLITECPP_BUILD_EXAMPLES=true
 # build sqlitecpp
 meson compile -C builddir
+```
+
+### Installation
+
+Starting with SQLiteCpp 4.0, CMake and Meson both use the lowercase library basename
+`sqlitecpp`. When linking by filename or with `-l`, use the new lowercase name (`-lsqlitecpp`).
+The CMake package and target names remain `SQLiteCpp`.
+
+CMake installs `sqlitecpp.pc` alongside the CMake package. To link an application against
+a static installation, use `xargs` to preserve spaces in paths escaped by `pkg-config`.
+
+```sh
+flags=$(pkg-config --cflags --libs --static sqlitecpp) &&
+    printf '%s\n' "$flags" | xargs c++ -std=c++17 main.cpp
+```
+
+Omit `--static` for a shared installation. For a custom prefix, add the installation's
+`lib/pkgconfig` directory (or its multiarch equivalent) to `PKG_CONFIG_PATH`.
+For a shared installation, the SQLiteCpp and SQLite library directories must also be on the
+runtime loader's search path.
+Relative installation directories support `cmake --install --prefix`; absolute
+`CMAKE_INSTALL_LIBDIR` or `CMAKE_INSTALL_INCLUDEDIR` paths remain fixed.
+If the pkg-config directory contains spaces, the installed file records the prefix
+used at install time. Reinstall with `cmake --install --prefix` to change it.
+With an absolute library directory, use the configured installation prefix.
+For external SQLite or SQLCipher, the corresponding `sqlite3.pc` or `sqlcipher.pc`
+must also be available to pkg-config and describe the selected dependency.
+When supplying a custom `SQLite::SQLite3` target with `SQLITECPP_FIND_SQLITE=OFF`
+and `SQLITECPP_INTERNAL_SQLITE=OFF`, SQLiteCpp does not install a pkg-config file.
+
+To use this wrapper, you need to add the SQLiteC++ source files from the src/ directory
+in your project code base, and compile/link against the sqlite library.
+
+The easiest way to do this is to add the wrapper as a library.
+The "CMakeLists.txt" file defining the static library is provided in the root directory,
+so you simply have to add_subdirectory(SQLiteCpp) to you main CMakeLists.txt
+and link to the "SQLiteCpp" wrapper library.
+
+Example for Linux:
+```cmake
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/thirdparty/SQLiteCpp)
+
+add_executable(main src/main.cpp)
+target_link_libraries(main
+  SQLiteCpp
+  sqlite3
+  pthread
+  dl
+  )
+```
+Thus this SQLiteCpp repository can be directly used as a Git submodule.
+See the [SQLiteCpp_Example](https://github.com/SRombauts/SQLiteCpp_Example) side repository for a standalone "from scratch" example.
+
+Under Debian/Ubuntu/Mint Linux, you can install the libsqlite3-dev package if you don't want to use the embedded sqlite3 library.
+Under openSUSE, the equivalent package is sqlite3-devel.
+
+### Installing SQLiteCpp (vcpkg)
+
+Alternatively, you can build and install SQLiteCpp using [vcpkg](https://github.com/Microsoft/vcpkg/) dependency manager:
+
+```bash or powershell
+git clone https://github.com/Microsoft/vcpkg.git
+cd vcpkg
+./bootstrap-vcpkg.sh
+./vcpkg integrate install
+./vcpkg install sqlitecpp
+```
+
+The SQLiteCpp port in vcpkg is kept up to date by Microsoft team members and community contributors. If the version is out of date, please [create an issue or pull request](https://github.com/Microsoft/vcpkg) on the vcpkg repository.
+
+
+#### Using SQLiteCpp on a system-wide installation
+
+If you installed this package to your system, a `SQLiteCppConfig.cmake` file will be generated & installed to your system.
+This file lets you link against the SQLiteCpp library for use in your Cmake project.
+
+Here's an example of using this in your CMakeLists.txt
+```cmake
+# You can optionally define a minimum version in this call
+find_package(SQLiteCpp REQUIRED)
+# For this example, lets say you created an target with add_executable (or add_library) called "my_target"
+# You can optionally declare PUBLIC or PRIVATE linkage here, depending on your needs.
+target_link_libraries(my_target PRIVATE SQLiteCpp)
 ```
 
 #### Using SQLiteCpp as subproject in meson

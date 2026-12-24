@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Update bundled SQLite from 3.53.4 to 3.54.1 (2026-10-16) (#597)
+- Update bundled SQLite from 3.53.4 to 3.55.0 (2026-12-07) (#597) (#619)
+- Update Meson SQLite wrap from 3.53.2-1 to 3.54.1-1 (#617)
 - Require SQLite 3.38.0 or newer (#596)
 - Require C++17 and CMake 3.16 or newer (#580)
 - Adopt CMake 4.4 policies and test them (#581)
@@ -22,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Restrict CMake package compatibility to the same major version (#610)
 - Preserve SQL NULL as nullptr in implicit `const char*` conversions; use `getText()` for the old fallback (#612)
 - Clarify nullable text examples and borrowed result lifetimes (#613)
+- Allow only ASCII whitespace after the terminating semicolon in Statement and Database::execAndGet() (#622)
+- Clarify supported release lines and their minimum requirements in the README (#625)
+- Rename CMake library files to lowercase to match Meson (#629)
 
 ### Removed
 
@@ -35,11 +39,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix column metadata API visibility for Meson consumers (#595)
 - Fix keyless database readability detection and add `hasSQLiteHeader()` (#608)
 - Refresh cached result-column metadata after SQLite reprepares a statement (#598)
+- Fix Transaction cleanup after explicit or automatic rollback (#586)
+- Fix pkg-config linking to shared SQLite installed outside the system library path (#630)
+- Report 65536 for the maximum page size in getHeaderInfo (#631)
 
 ### Added
 
 - Add source table-name accessors to Statement and Column (#594)
 - Add `std::string_view` binding and column access, with tests and documentation (#518) (#607)
+- Install sqlitecpp.pc with CMake for pkg-config consumers (#627)
 
 ## [3.4.0] - 2026-09-21
 

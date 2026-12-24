@@ -35,6 +35,11 @@ tests, and CI changes, even when the same task prompts both kinds of work.
 8. **Portability**: Code must work on Windows, Linux, and macOS
 9. **Const correctness**: Use `const` for methods that don't modify object state, `const&` for read-only parameters
 
+## Test Coverage
+Use coverage to identify untested behavior and decide whether a test would add confidence.
+Preserve useful features and sound designs when some paths are impractical to test.
+Avoid code changes or coverage exclusions whose only purpose is reaching a coverage target.
+
 ## Error Handling
 - Throw `SQLite::Exception` for errors in throwing APIs
 - Use `tryExec()`, `tryExecuteStep()`, `tryReset()` for error codes

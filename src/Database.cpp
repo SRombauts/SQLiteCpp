@@ -438,7 +438,11 @@ void Database::backup(const char* apFilename, BackupType aType)
 
     // Set up the backup procedure to copy between the "main" databases of each connection
     Backup bkp(dest, src);
-    bkp.executeStep(); // Execute all steps at once
+    const int ret = bkp.executeStep(); // Execute all steps at once
+    if (SQLITE_DONE != ret)
+    {
+        throw SQLite::Exception(sqlite3_errstr(ret), ret);
+    }
 
     // RAII Finish Backup an Close the other Database
 }

@@ -1,12 +1,17 @@
 name: CMake SQLite3 builtin library
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1'
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name != 'schedule'
     name: ${{ matrix.config.name }}
     runs-on: ${{ matrix.config.os }}
     strategy:
@@ -39,13 +44,6 @@ jobs:
             os: ubuntu-latest,
             internal_sqlite: "OFF",
             shared: "ON",
-            omit_load_extension: "ON",
-          }
-        - {
-            name: "macOS Latest Clang",
-            os: macos-latest,
-            internal_sqlite: "OFF",
-            shared: "OFF",
             omit_load_extension: "ON",
           }
 
@@ -129,3 +127,20 @@ jobs:
         pc=$(find "$RUNNER_TEMP/asan-stage" -name sqlitecpp.pc -print -quit)
         test -n "$pc"
         bash tests/consumer/pkgconfig.sh "$(dirname "$pc")" build/asan/pkgconfig_consumer --static
+
+  macos-system-sqlite:
+    name: macOS system SQLite
+    if: github.event_name == 'schedule'
+    runs-on: macos-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: recursive
+    - run: >-
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+        -DSQLITECPP_INTERNAL_SQLITE=OFF -DBUILD_SHARED_LIBS=OFF
+        -DSQLITE_OMIT_LOAD_EXTENSION=ON -DSQLITECPP_BUILD_TESTS=ON
+        -DSQLITECPP_BUILD_EXAMPLES=ON -DSQLITECPP_RUN_CPPCHECK=OFF
+        -DSQLITECPP_RUN_CPPLINT=OFF
+    - run: cmake --build build --config Debug
+    - run: ctest --verbose --output-on-failure --test-dir build

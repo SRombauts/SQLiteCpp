@@ -1,0 +1,126 @@
+name: Header filename and large-file regression
+
+on:
+  push:
+    branches: [525-windows-utf8-ci]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Confirm Windows uses a legacy ANSI code page
+        shell: pwsh
+        run: |
+          Add-Type -Namespace Native -Name Kernel32 -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint GetACP();'
+          $codePage = [Native.Kernel32]::GetACP()
+          Write-Host "Windows ANSI code page: $codePage"
+          if ($codePage -eq 65001) { throw 'The UTF-8 ANSI code page would mask the original bug' }
+      - name: Build tests
+        run: >-
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+          -DSQLITECPP_BUILD_TESTS=ON -DSQLITECPP_DISABLE_STD_FILESYSTEM=ON
+          -DSQLITECPP_RUN_CPPCHECK=OFF -DSQLITECPP_RUN_CPPLINT=OFF
+      - run: cmake --build build --config Debug --target SQLiteCpp_tests --parallel 2
+      - name: Run the fixed implementation
+        shell: pwsh
+        run: |
+          build/bin/Debug/SQLiteCpp_tests.exe '--gtest_filter=Database.sqliteHeaderUtf8Filename:Database.getHeaderInfoMaxPageSize'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build -C Debug -R '^UnitTests$' --verbose --output-on-failure
+      - name: Rebuild with the old header readers
+        shell: pwsh
+        run: |
+          git restore --source=9d52397c3812e1fedcf94ff206d0edb8180ce44f -- src/Database.cpp
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build --config Debug --target SQLiteCpp_tests --parallel 2
+      - name: Confirm both old readers fail to open the UTF-8 path
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $output = build/bin/Debug/SQLiteCpp_tests.exe '--gtest_filter=Database.sqliteHeaderUtf8Filename' | Out-String
+          $testExit = $LASTEXITCODE
+          Write-Host $output
+          $openErrors = [regex]::Matches($output, 'Error opening file:? SQLiteCpp_Header_UTF8_')
+          if ($testExit -ne 1 -or $openErrors.Count -ne 2) {
+            throw 'Expected both old header readers to fail opening the UTF-8 file'
+          }
+          exit 0
+
+  linux-large-file:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install 32-bit GCC and glibc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-multilib
+      - name: Build a 32-bit library without _FILE_OFFSET_BITS=64
+        run: |
+          cmake -S . -B build -DCMAKE_C_FLAGS='-m32 -U_FILE_OFFSET_BITS' \
+            -DCMAKE_CXX_FLAGS='-m32 -U_FILE_OFFSET_BITS' \
+            -DBUILD_SHARED_LIBS=OFF -DSQLITECPP_RUN_CPPCHECK=OFF -DSQLITECPP_RUN_CPPLINT=OFF
+          cmake --build build --parallel 2
+      - name: Compare header readers on a sparse file larger than 2 GiB
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          with sqlite3.connect("large.db") as db:
+              db.execute("PRAGMA page_size = 65536")
+              db.execute("CREATE TABLE example (name TEXT)")
+          db.close()
+          with open("large.db", "r+b") as db:
+              db.truncate(2**31 + 65536)
+          PY
+          cat > probe.cpp <<'EOF'
+          #include <SQLiteCpp/Database.h>
+          #include <cerrno>
+          #include <cstdio>
+          #include <sys/types.h>
+
+          int main()
+          {
+              static_assert(sizeof(void*) == 4 && sizeof(off_t) == 4);
+              if (auto* file = std::fopen("large.db", "rb"))
+              {
+                  std::fclose(file);
+                  return 2;
+              }
+              if (errno != EOVERFLOW)
+              {
+                  return 3;
+              }
+              bool hasHeader = false;
+              bool hasPageSize = false;
+              try { hasHeader = SQLite::Database::hasSQLiteHeader("large.db"); }
+              catch (const std::exception& e) { std::puts(e.what()); }
+              try { hasPageSize = SQLite::Database::getHeaderInfo("large.db").pageSizeBytes == 65536; }
+              catch (const std::exception& e) { std::puts(e.what()); }
+              std::printf("signature=%d page_size=%d\n", hasHeader, hasPageSize);
+              return hasHeader && hasPageSize ? 0 : 1;
+          }
+          EOF
+          build_probe() {
+            g++ -m32 -U_FILE_OFFSET_BITS -std=c++17 -Iinclude probe.cpp \
+              build/libsqlitecpp.a build/sqlite3/libsqlite3.a -ldl -pthread -o probe
+          }
+          build_probe
+          ./probe
+          git restore --source=e8f86d22373064fe04d2677da90a060fadb99f11 -- src/Database.cpp
+          cmake --build build --parallel 2
+          build_probe
+          code=0
+          ./probe > previous.txt || code=$?
+          cat previous.txt
+          test "$code" -eq 1
+          grep -Fx 'signature=0 page_size=0' previous.txt

@@ -21,13 +21,16 @@
     #error "SQLiteCpp 4.0 requires SQLite 3.38.0 or newer"
 #endif
 #include <climits>
-#include <cstdio>
-#include <memory>
+#include <optional>
 #include <string.h>
 
 #ifdef _WIN32
+#include <cstdio>
+#include <memory>
 #include <share.h>
 #include <windows.h>
+#else
+#include <fstream>
 #endif
 
 #ifndef SQLITE_DETERMINISTIC
@@ -307,6 +310,7 @@ void Database::rekey(const void* apNewKey, const std::size_t aSize) const
 
 namespace
 {
+#ifdef _WIN32
 struct HeaderFileCloser
 {
     void operator()(std::FILE* apFile) const noexcept
@@ -318,7 +322,6 @@ using HeaderFile = std::unique_ptr<std::FILE, HeaderFileCloser>;
 
 HeaderFile openHeaderFile(const std::string& aFilename)
 {
-#ifdef _WIN32
     // SQLite takes UTF-8 filenames, while narrow Windows CRT paths use the ANSI code page.
     const int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, aFilename.c_str(), -1, nullptr, 0);
     if (size <= 1)
@@ -334,8 +337,29 @@ HeaderFile openHeaderFile(const std::string& aFilename)
 
     // The database may already be open for reading and writing by SQLite.
     return HeaderFile(_wfsopen(wideFilename.c_str(), L"rb", _SH_DENYNO));
+}
+#endif
+
+// Return the bytes read, or std::nullopt if the file could not be opened.
+std::optional<std::size_t> readFileHeader(const std::string& aFilename, char* apBuffer, std::size_t aSize)
+{
+#ifdef _WIN32
+    const auto file = openHeaderFile(aFilename);
+    if (!file)
+    {
+        return std::nullopt;
+    }
+    return std::fread(apBuffer, 1, aSize, file.get());
 #else
-    return HeaderFile(std::fopen(aFilename.c_str(), "rb"));
+    // Keep the stream's large-file support on 32-bit platforms.
+    std::ifstream file(aFilename.c_str(), std::ios::in | std::ios::binary);
+    if (!file.is_open())
+    {
+        return std::nullopt;
+    }
+    file.seekg(0, std::ios::beg);
+    file.read(apBuffer, static_cast<std::streamsize>(aSize));
+    return static_cast<std::size_t>(file.gcount());
 #endif
 }
 }  // namespace
@@ -348,14 +372,13 @@ bool Database::hasSQLiteHeader(const std::string& aFilename)
         throw SQLite::Exception("Could not open database, the aFilename parameter was empty.");
     }
 
-    const auto file = openHeaderFile(aFilename);
-    if (!file)
+    char header[16] = {};
+    const auto bytesRead = readFileHeader(aFilename, header, sizeof(header));
+    if (!bytesRead)
     {
         throw SQLite::Exception("Error opening file: " + aFilename);
     }
-
-    char header[16] = {};
-    if (std::fread(header, 1, sizeof(header), file.get()) != sizeof(header))
+    if (*bytesRead != sizeof(header))
     {
         return false;
     }
@@ -403,16 +426,14 @@ Header Database::getHeaderInfo(const std::string& aFilename)
         throw SQLite::Exception("Filename parameter is empty");
     }
 
+    const auto bytesRead = readFileHeader(aFilename, reinterpret_cast<char*>(buf), sizeof(buf));
+    if (!bytesRead)
     {
-        const auto file = openHeaderFile(aFilename);
-        if (!file)
-        {
-            throw SQLite::Exception("Error opening file " + aFilename);
-        }
-        if (std::fread(buf, 1, sizeof(buf), file.get()) != sizeof(buf))
-        {
-            throw SQLite::Exception("File " + aFilename + " is too short");
-        }
+        throw SQLite::Exception("Error opening file " + aFilename);
+    }
+    if (*bytesRead != sizeof(buf))
+    {
+        throw SQLite::Exception("File " + aFilename + " is too short");
     }
 
     // If the "magic string" can't be found then header is invalid, corrupt or unreadable

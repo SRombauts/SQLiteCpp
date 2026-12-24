@@ -206,6 +206,21 @@ TEST(Database, backup)
     EXPECT_TRUE(db.tableExists("test"));
 }
 
+TEST(Database, backupSaveBusy)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE);
+    db.exec("CREATE TABLE test (id INTEGER PRIMARY KEY, value TEXT)");
+
+    remove("backup.db3");
+    {
+        SQLite::Database locker("backup.db3", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+        locker.exec("BEGIN EXCLUSIVE");
+        EXPECT_THROW(db.backup("backup.db3", SQLite::Database::Save), SQLite::Exception);
+        locker.exec("ROLLBACK");
+    }
+    remove("backup.db3");
+}
+
 #if SQLITE_VERSION_NUMBER >= 3007015 // SQLite v3.7.15 is first version with PRAGMA busy_timeout
 TEST(Database, busyTimeout)
 {

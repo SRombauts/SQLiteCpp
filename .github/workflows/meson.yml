@@ -104,6 +104,10 @@ jobs:
       run: |
         # build the project
         meson compile -C builddir
+    - name: Check shared-library SONAME
+      if: runner.os == 'Linux'
+      run: |
+        readelf -d builddir/libsqlitecpp.so | grep -F 'Library soname: [libsqlitecpp.so.1]'
     - name: test
       run: |
         # run the tests

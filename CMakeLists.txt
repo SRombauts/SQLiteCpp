@@ -213,6 +213,7 @@ endif()
 
 # add sources of the wrapper as a "SQLiteCpp" static library
 add_library(SQLiteCpp ${SQLITECPP_SRC} ${SQLITECPP_INC} ${SQLITECPP_DOC} ${SQLITECPP_SCRIPT})
+set_property(TARGET SQLiteCpp PROPERTY OUTPUT_NAME sqlitecpp)
 target_compile_features(SQLiteCpp PUBLIC cxx_std_17)
 
 # Options relative to SQLite and SQLiteC++ functions

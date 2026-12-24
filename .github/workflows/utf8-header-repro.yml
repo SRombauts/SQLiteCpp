@@ -34,26 +34,7 @@ jobs:
         run: |
           build/bin/Debug/SQLiteCpp_tests.exe '--gtest_filter=Database.sqliteHeaderUtf8Filename:Database.getHeaderInfoMaxPageSize'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ctest --test-dir build -C Debug -R '^UnitTests
-      - name: Rebuild with the old header readers
-        shell: pwsh
-        run: |
-          git restore --source=9d52397c3812e1fedcf94ff206d0edb8180ce44f -- src/Database.cpp
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build build --config Debug --target SQLiteCpp_tests --parallel 2
-      - name: Confirm both old readers fail to open the UTF-8 path
-        shell: pwsh
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          $output = build/bin/Debug/SQLiteCpp_tests.exe '--gtest_filter=Database.sqliteHeaderUtf8Filename' | Out-String
-          $testExit = $LASTEXITCODE
-          Write-Host $output
-          $openErrors = [regex]::Matches($output, 'Error opening file:? SQLiteCpp_Header_UTF8_')
-          if ($testExit -ne 1 -or $openErrors.Count -ne 2) {
-            throw 'Expected both old header readers to fail opening the UTF-8 file'
-          }
-          exit 0
- --verbose --output-on-failure
+          ctest --test-dir build -C Debug -R '^UnitTests$' --verbose --output-on-failure
       - name: Rebuild with the old header readers
         shell: pwsh
         run: |

@@ -93,8 +93,23 @@ jobs:
         test "$(PKG_CONFIG_PATH="$pcdir" pkg-config --variable=includedir sqlitecpp)" = "$RUNNER_TEMP/absolute include"
         bash tests/consumer/pkgconfig.sh "$pcdir" build/pkgconfig_consumer --static
 
-        cmake -S . -B build -DCMAKE_INSTALL_LIBDIR="$RUNNER_TEMP/absolute lib" -DCMAKE_INSTALL_INCLUDEDIR=include
+        cmake -S . -B build -DSQLITECPP_USE_UBSAN=ON \
+          -DCMAKE_INSTALL_LIBDIR="$RUNNER_TEMP/absolute lib" -DCMAKE_INSTALL_INCLUDEDIR=include
+        cmake --build build --target SQLiteCpp --parallel 2
         cmake --install build
         pcdir="$RUNNER_TEMP/absolute lib/pkgconfig"
         test "$(PKG_CONFIG_PATH="$pcdir" pkg-config --variable=libdir sqlitecpp)" = "$RUNNER_TEMP/absolute lib"
         bash tests/consumer/pkgconfig.sh "$pcdir" build/pkgconfig_consumer --static
+    - name: Link an installed static ASan build through pkg-config
+      if: runner.os == 'Linux' && matrix.config.internal_sqlite == 'ON'
+      env:
+        CC: clang
+        CXX: clang++
+      run: |
+        cmake -S . -B build/asan -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=OFF \
+          -DSQLITECPP_USE_ASAN=ON -DSQLITECPP_RUN_CPPCHECK=OFF -DSQLITECPP_RUN_CPPLINT=OFF
+        cmake --build build/asan --target SQLiteCpp --parallel 2
+        cmake --install build/asan --prefix "$RUNNER_TEMP/asan-stage"
+        pc=$(find "$RUNNER_TEMP/asan-stage" -name sqlitecpp.pc -print -quit)
+        test -n "$pc"
+        bash tests/consumer/pkgconfig.sh "$(dirname "$pc")" build/asan/pkgconfig_consumer --static

@@ -208,6 +208,10 @@ meson compile -C builddir
 
 ### Installation
 
+Starting with SQLiteCpp 4.0, CMake and Meson both use the lowercase library basename
+`sqlitecpp`. When linking by filename or with `-l`, use the new lowercase name (`-lsqlitecpp`).
+The CMake package and target names remain `SQLiteCpp`.
+
 CMake installs `sqlitecpp.pc` alongside the CMake package. To link an application against
 a static installation, use `xargs` to preserve spaces in paths escaped by `pkg-config`.
 

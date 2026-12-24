@@ -64,9 +64,13 @@ jobs:
         cmake --install build --prefix "$RUNNER_TEMP/stage"
         pc=$(find "$RUNNER_TEMP/stage" -name sqlitecpp.pc -print -quit)
         test -n "$pc"
+        libdir=$(PKG_CONFIG_PATH="$(dirname "$pc")" pkg-config --variable=libdir sqlitecpp)
         args=()
         if [[ "${{ matrix.config.shared }}" == "OFF" ]]; then
+          test -f "$libdir/libsqlitecpp.a"
           args+=(--static)
+        else
+          readelf -d "$libdir/libsqlitecpp.so" | grep -F 'Library soname: [libsqlitecpp.so.1]'
         fi
         bash tests/consumer/pkgconfig.sh "$(dirname "$pc")" build/pkgconfig_consumer "${args[@]}"
     - name: Install with a caller-provided SQLite target

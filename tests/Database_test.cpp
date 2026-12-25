@@ -215,7 +215,15 @@ TEST(Database, backupSaveBusy)
     {
         SQLite::Database locker("backup.db3", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
         locker.exec("BEGIN EXCLUSIVE");
-        EXPECT_THROW(db.backup("backup.db3", SQLite::Database::Save), SQLite::Exception);
+        try
+        {
+            db.backup("backup.db3", SQLite::Database::Save);
+            ADD_FAILURE() << "Expected SQLITE_BUSY";
+        }
+        catch (const SQLite::Exception& e)
+        {
+            EXPECT_EQ(SQLITE_BUSY, e.getErrorCode());
+        }
         locker.exec("ROLLBACK");
     }
     remove("backup.db3");

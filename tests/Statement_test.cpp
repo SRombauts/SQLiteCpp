@@ -121,6 +121,48 @@ TEST(Statement, rejectTrailingSql)
     EXPECT_EQ(1, db.execAndGet("SELECT count(*) FROM test").getInt());
 }
 
+TEST(Statement, rejectEmbeddedNulInSql)
+{
+    using namespace std::string_literals;
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    const auto queries = {
+        "\0SELECT 1;"s,
+        "SELECT 1;\0SELECT 2;"s,
+        "SELECT 1;\0"s,
+        "\0"s,
+    };
+    for (const auto& query : queries)
+    {
+        EXPECT_THROW(SQLite::Statement statement(db, query), SQLite::Exception);
+        EXPECT_EQ(nullptr, sqlite3_next_stmt(db.getHandle(), nullptr));
+    }
+
+    // Some PRAGMAs take effect while preparing the statement, not while executing it.
+    db.exec("PRAGMA foreign_keys=OFF");
+    EXPECT_THROW(SQLite::Statement statement(db, "PRAGMA foreign_keys=ON;\0SELECT 1;"s), SQLite::Exception);
+    EXPECT_EQ(0, db.execAndGet("PRAGMA foreign_keys").getInt());
+
+    SQLite::Statement statement(db, "SELECT 1;\0SELECT 2;");
+    EXPECT_EQ("SELECT 1;", statement.getQuery());
+    ASSERT_TRUE(statement.executeStep());
+    EXPECT_EQ(1, statement.getColumn(0).getInt());
+}
+
+TEST(Statement, allowEmbeddedNulInBoundValues)
+{
+    using namespace std::string_literals;
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    SQLite::Statement statement(db, "SELECT ?1, hex(?2), typeof(?2)"s);
+    const auto value = "a\0b"s;
+    statement.bind(1, value);
+    statement.bind(2, value.data(), static_cast<int>(value.size()));
+    ASSERT_TRUE(statement.executeStep());
+    EXPECT_TRUE(statement.getColumn(0).isText());
+    EXPECT_EQ(value, statement.getColumn(0).getString());
+    EXPECT_EQ("610062", statement.getColumn(1).getString());
+    EXPECT_EQ("blob", statement.getColumn(2).getString());
+}
+
 TEST(Statement, allowSingleStatementWithSemicolons)
 {
     SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);

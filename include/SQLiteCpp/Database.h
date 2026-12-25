@@ -318,12 +318,10 @@ public:
      * @return number of rows modified by the *last* INSERT, UPDATE or DELETE statement (beware of multiple statements)
      * @warning undefined for CREATE or DROP table: returns the value of a previous INSERT, UPDATE or DELETE statement.
      *
-     * @throw SQLite::Exception in case of error
+     * @throw SQLite::Exception in case of error or if aQueries contains a NUL byte.
+     * @note NUL bytes anywhere within the string are rejected before executing any SQL.
      */
-    int exec(const std::string& aQueries)
-    {
-        return exec(aQueries.c_str());
-    }
+    int exec(const std::string& aQueries);
 
     /**
      * @brief Try to execute one or multiple statements, returning the sqlite result code.
@@ -353,12 +351,11 @@ public:
      *
      * @param[in] aQueries  one or multiple UTF-8 encoded, semicolon-separate SQL statements
      *
-     * @return the sqlite result code.
+     * @return the sqlite result code, or SQLITE_MISUSE if aQueries contains a NUL byte.
+     * @note NUL bytes anywhere within the string are rejected before executing any SQL.
+     *       In this case, the SQLite connection's error state is unchanged.
      */
-    int tryExec(const std::string& aQueries) noexcept
-    {
-        return tryExec(aQueries.c_str());
-    }
+    int tryExec(const std::string& aQueries) noexcept;
 
     /**
      * @brief Execute one step of a single SQL statement and fetch the first column of the result.
@@ -398,12 +395,11 @@ public:
      *
      * @return a temporary Column object with the first column of result.
      *
-     * @throw SQLite::Exception on error or if anything except ASCII whitespace follows the terminating semicolon.
+     * @throw SQLite::Exception on error, if anything except ASCII whitespace follows the terminating semicolon,
+     *        or if aQuery contains a NUL byte.
+     * @note NUL bytes anywhere within the string are rejected before preparing the statement.
      */
-    Column execAndGet(const std::string& aQuery)
-    {
-        return execAndGet(aQuery.c_str());
-    }
+    Column execAndGet(const std::string& aQuery);
 
     /**
      * @brief Shortcut to test if a table exists.
@@ -450,11 +446,11 @@ public:
     /// Get total number of rows modified by all INSERT, UPDATE or DELETE statement since connection (not DROP table).
     int getTotalChanges() const noexcept;
 
-    /// Return the numeric result code for the most recent failed API call (if any).
+    /// Return the numeric result code for the most recent failed SQLite API call (if any).
     int getErrorCode() const noexcept;
-    /// Return the extended numeric result code for the most recent failed API call (if any).
+    /// Return the extended numeric result code for the most recent failed SQLite API call (if any).
     int getExtendedErrorCode() const noexcept;
-    /// Return UTF-8 encoded English language explanation of the most recent failed API call (if any).
+    /// Return UTF-8 encoded English language explanation of the most recent failed SQLite API call (if any).
     const char* getErrorMsg() const noexcept;
 
     /// Return the filename used to open the database.

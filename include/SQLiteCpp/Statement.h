@@ -74,14 +74,14 @@ public:
      * @param[in] aDatabase the SQLite Database Connection
      * @param[in] aQuery    an UTF-8 encoded query string
      *
-     * @throw SQLite::Exception if preparation fails or unexpected text follows the statement.
+     * @throw SQLite::Exception if preparation fails, unexpected text follows the statement,
+     *        or aQuery contains a NUL byte.
+     * @note NUL bytes anywhere within the string are rejected before preparing the statement.
      * @warning Preparing the first statement may have side effects (e.g. PRAGMA), even if trailing SQL is rejected.
      * @see Database::exec() for multiple statements without bound parameters.
      * @see Transaction for executing separate bound statements atomically.
      */
-    Statement(const Database& aDatabase, const std::string& aQuery) :
-        Statement(aDatabase, aQuery.c_str())
-    {}
+    Statement(const Database& aDatabase, const std::string& aQuery);
 
     // Statement is non-copyable
     Statement(const Statement&) = delete;

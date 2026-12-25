@@ -15,6 +15,8 @@
 #include <SQLiteCpp/Assertion.h>
 #include <SQLiteCpp/Exception.h>
 
+#include "SqlString.h"
+
 #include <sqlite3.h>
 #include <cstring>
 
@@ -38,6 +40,11 @@ Statement::Statement(const Database& aDatabase, const char* apQuery) :
     mpPreparedStatement(prepareStatement()) // prepare the SQL query (needs Database friendship)
 {
     mColumnCount = sqlite3_column_count(mpPreparedStatement.get());
+}
+
+Statement::Statement(const Database& aDatabase, const std::string& aQuery) :
+    Statement(aDatabase, SqlString::checkedCString(aQuery))
+{
 }
 
 Statement::Statement(Statement&& aStatement) noexcept :

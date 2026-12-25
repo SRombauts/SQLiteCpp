@@ -49,6 +49,7 @@ sqlitecpp_srcs = files(
     'src/Savepoint.cpp',
     'src/Statement.cpp',
     'src/Transaction.cpp',
+    'src/SqlString.h',
 )
 sqlitecpp_args = cxx.get_supported_arguments(
     # included in meson by default

@@ -414,6 +414,77 @@ TEST(Database, execAndGet)
     EXPECT_EQ(3,            db.execAndGet(query).getInt());
 }
 
+TEST(Database, rejectEmbeddedNulInSql)
+{
+    using namespace std::string_literals;
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    db.exec("CREATE TABLE test (id INTEGER)");
+    const auto queries = {
+        "\0INSERT INTO test VALUES (1);"s,
+        "INSERT INTO test VALUES (1);\0INSERT INTO test VALUES (2);"s,
+        "INSERT INTO test VALUES (1);\0"s,
+        "\0"s,
+    };
+
+    static_assert(noexcept(db.tryExec(std::string{})), "tryExec must remain noexcept");
+    for (const auto& query : queries)
+    {
+        EXPECT_THROW(db.exec(query), SQLite::Exception);
+        EXPECT_EQ(0, db.getTotalChanges());
+        EXPECT_EQ(SQLITE_MISUSE, db.tryExec(query));
+        EXPECT_EQ(0, db.getTotalChanges());
+    }
+    EXPECT_EQ(0, db.execAndGet("SELECT count(*) FROM test").getInt());
+
+    // Wrapper-side validation must not overwrite an existing SQLite error.
+    ASSERT_EQ(SQLITE_ERROR, db.tryExec("SELECT * FROM missing"));
+    EXPECT_EQ(SQLITE_MISUSE, db.tryExec("SELECT 1;\0"s));
+    EXPECT_EQ(SQLITE_ERROR, db.getErrorCode());
+    EXPECT_EQ(SQLITE_ERROR, db.getExtendedErrorCode());
+    EXPECT_STREQ("no such table: missing", db.getErrorMsg());
+    try
+    {
+        db.exec("SELECT 1;\0"s);
+        FAIL() << "Expected SQLite::Exception";
+    }
+    catch (const SQLite::Exception& e)
+    {
+        EXPECT_EQ(SQLITE_MISUSE, e.getErrorCode());
+    }
+
+    // Valid scripts and C strings retain their original semantics.
+    EXPECT_EQ(1, db.exec("INSERT INTO test VALUES (1); INSERT INTO test VALUES (2);"s));
+    EXPECT_EQ(SQLITE_OK, db.tryExec("INSERT INTO test VALUES (3); INSERT INTO test VALUES (4);"s));
+    EXPECT_EQ(1, db.exec("INSERT INTO test VALUES (5);\0INSERT INTO test VALUES (6);"));
+    EXPECT_EQ(SQLITE_OK, db.tryExec("INSERT INTO test VALUES (7);\0INSERT INTO test VALUES (8);"));
+    EXPECT_EQ(6, db.execAndGet("SELECT count(*) FROM test").getInt());
+}
+
+TEST(Database, execAndGetRejectEmbeddedNulInSql)
+{
+    using namespace std::string_literals;
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    db.exec("CREATE TABLE test (id INTEGER)");
+
+    const auto queries = {
+        "\0INSERT INTO test VALUES (1) RETURNING id;"s,
+        "INSERT INTO test VALUES (1) RETURNING id;\0SELECT 2;"s,
+        "INSERT INTO test VALUES (1) RETURNING id;\0"s,
+        "\0"s,
+    };
+    for (const auto& query : queries)
+    {
+        EXPECT_THROW(db.execAndGet(query), SQLite::Exception);
+        EXPECT_EQ(0, db.getTotalChanges());
+    }
+    EXPECT_EQ(0, db.execAndGet("SELECT count(*) FROM test").getInt());
+    db.exec("PRAGMA foreign_keys=OFF");
+    EXPECT_THROW(db.execAndGet("PRAGMA foreign_keys=ON;\0SELECT 1;"s), SQLite::Exception);
+    EXPECT_EQ(0, db.execAndGet("PRAGMA foreign_keys").getInt());
+    EXPECT_EQ(1, db.execAndGet("SELECT 1;"s).getInt());
+    EXPECT_EQ(1, db.execAndGet("SELECT 1;\0SELECT 2;").getInt());
+}
+
 TEST(Database, execException)
 {
     // Create a new database

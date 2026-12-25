@@ -15,6 +15,8 @@
 #include <SQLiteCpp/Exception.h>
 #include <SQLiteCpp/Statement.h>
 
+#include "SqlString.h"
+
 #include <sqlite3.h>
 
 #if SQLITE_VERSION_NUMBER < 3038000
@@ -124,9 +126,23 @@ int Database::exec(const char* apQueries)
     return sqlite3_changes(getHandle());
 }
 
+int Database::exec(const std::string& aQueries)
+{
+    return exec(SqlString::checkedCString(aQueries));
+}
+
 int Database::tryExec(const char* apQueries) noexcept
 {
     return sqlite3_exec(getHandle(), apQueries, nullptr, nullptr, nullptr);
+}
+
+int Database::tryExec(const std::string& aQueries) noexcept
+{
+    if (SqlString::containsNul(aQueries))
+    {
+        return SQLITE_MISUSE;
+    }
+    return tryExec(aQueries.c_str());
 }
 
 // Shortcut to execute a one step query and fetch the first column of the result.
@@ -140,6 +156,11 @@ Column Database::execAndGet(const char* apQuery)
     Statement query(*this, apQuery);
     (void)query.executeStep(); // Can return false if no result, which will throw next line in getColumn()
     return query.getColumn(0);
+}
+
+Column Database::execAndGet(const std::string& aQuery)
+{
+    return execAndGet(SqlString::checkedCString(aQuery));
 }
 
 // Shortcut to test if a table exists.

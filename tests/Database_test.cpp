@@ -635,6 +635,46 @@ TEST(Database, getHeaderInfoMaxPageSize)
     remove("test.db3");
 }
 
+TEST(Database, sqliteHeaderUtf8Filename)
+{
+    sqlite3_vfs* pVfs = sqlite3_vfs_find(nullptr);
+    ASSERT_NE(nullptr, pVfs);
+
+    std::uint64_t randomId = 0;
+    sqlite3_randomness(static_cast<int>(sizeof(randomId)), &randomId);
+    // Use explicit UTF-8 bytes to avoid compiler-dependent source encoding.
+    const std::string filename =
+        "SQLiteCpp_Header_UTF8_" + std::to_string(randomId) +
+        "_\xE6\xB5\x8B\xE8\xAF\x95\xE6\x95\xB0\xE6\x8D\xAE\xE5\xBA\x93.db3";
+
+    struct Utf8FileGuard
+    {
+        sqlite3_vfs* mpVfs;
+        const char* mpFilename;
+
+        ~Utf8FileGuard() noexcept
+        {
+            if ((nullptr != mpVfs) && (nullptr != mpVfs->xDelete))
+            {
+                (void)mpVfs->xDelete(mpVfs, mpFilename, 0);
+            }
+        }
+    };
+
+    const Utf8FileGuard guard{pVfs, filename.c_str()};
+
+    SQLite::Database db(filename, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    db.exec("CREATE TABLE test (id INTEGER PRIMARY KEY, value TEXT)");
+    db.exec("PRAGMA main.user_version = 12345");
+
+    EXPECT_NO_THROW(EXPECT_TRUE(SQLite::Database::hasSQLiteHeader(filename)));
+    EXPECT_NO_THROW({
+        const SQLite::Header h = db.getHeaderInfo();
+        EXPECT_STREQ("SQLite format 3", reinterpret_cast<const char*>(h.headerStr));
+        EXPECT_EQ(12345u, h.userVersion);
+    });
+}
+
 TEST(Database, hasSQLiteHeader)
 {
     remove("test.db3");

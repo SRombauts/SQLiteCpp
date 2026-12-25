@@ -1244,42 +1244,51 @@ TEST(Statement, getColumnTableNameAfterReprepare)
 
 TEST(Statement, columnNamesAfterReprepare)
 {
+    const std::string firstName = "column_name_longer_than_small_string_buffer_first";
+    const std::string secondName = "column_name_longer_than_small_string_buffer_second";
     SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
     db.exec("CREATE TABLE source (a INTEGER, b INTEGER)");
     db.exec("INSERT INTO source VALUES (11, 22)");
-    db.exec("CREATE VIEW selected AS SELECT a AS first, b AS second FROM source");
+    db.exec("CREATE VIEW selected AS SELECT a AS " + firstName + ", b AS " + secondName + " FROM source");
 
     SQLite::Statement query(db, "SELECT * FROM selected");
     ASSERT_TRUE(query.executeStep());
     EXPECT_EQ(2, query.getColumnCount());
-    EXPECT_EQ(0, query.getColumnIndex("first"));
-    EXPECT_EQ(1, query.getColumnIndex("second"));
-    EXPECT_EQ(11, query.getColumn("first").getInt());
-    EXPECT_EQ(22, query.getColumn("second").getInt());
+    for (int i = 0; i < 10; ++i)
+    {
+        EXPECT_EQ(0, query.getColumnIndex(firstName.c_str()));
+        EXPECT_EQ(1, query.getColumnIndex(secondName.c_str()));
+    }
+    EXPECT_THROW(query.getColumnIndex("column_name_longer_than_small_string_buffer_third"), SQLite::Exception);
+    EXPECT_EQ(11, query.getColumn(firstName.c_str()).getInt());
+    EXPECT_EQ(22, query.getColumn(secondName.c_str()).getInt());
     query.reset();
 
     // Same columns, different indexes: the cached name-to-index mapping must be replaced.
     db.exec("DROP VIEW selected");
-    db.exec("CREATE VIEW selected AS SELECT b AS second, a AS first FROM source");
+    db.exec("CREATE VIEW selected AS SELECT b AS " + secondName + ", a AS " + firstName + " FROM source");
     ASSERT_TRUE(query.executeStep());
     EXPECT_EQ(2, query.getColumnCount());
-    EXPECT_EQ(1, query.getColumnIndex("first"));
-    EXPECT_EQ(0, query.getColumnIndex("second"));
-    EXPECT_EQ(11, query.getColumn("first").getInt());
-    EXPECT_EQ(22, query.getColumn("second").getInt());
+    for (int i = 0; i < 10; ++i)
+    {
+        EXPECT_EQ(1, query.getColumnIndex(firstName.c_str()));
+        EXPECT_EQ(0, query.getColumnIndex(secondName.c_str()));
+    }
+    EXPECT_EQ(11, query.getColumn(firstName.c_str()).getInt());
+    EXPECT_EQ(22, query.getColumn(secondName.c_str()).getInt());
     query.reset();
 
     // Same count, different names: obsolete names must no longer be accepted.
     db.exec("DROP VIEW selected");
-    db.exec("CREATE VIEW selected AS SELECT b AS second, NULL AS added FROM source");
+    db.exec("CREATE VIEW selected AS SELECT b AS " + secondName + ", NULL AS added FROM source");
     ASSERT_TRUE(query.executeStep());
     EXPECT_EQ(2, query.getColumnCount());
-    EXPECT_THROW(query.getColumnIndex("first"), SQLite::Exception);
-    EXPECT_THROW(query.getColumn("first"), SQLite::Exception);
-    EXPECT_EQ(0, query.getColumnIndex("second"));
+    EXPECT_THROW(query.getColumnIndex(firstName.c_str()), SQLite::Exception);
+    EXPECT_THROW(query.getColumn(firstName.c_str()), SQLite::Exception);
+    EXPECT_EQ(0, query.getColumnIndex(secondName.c_str()));
     EXPECT_EQ(1, query.getColumnIndex("added"));
-    EXPECT_EQ(22, query.getColumn("second").getInt());
-    EXPECT_FALSE(query.isColumnNull("second"));
+    EXPECT_EQ(22, query.getColumn(secondName.c_str()).getInt());
+    EXPECT_FALSE(query.isColumnNull(secondName.c_str()));
     EXPECT_TRUE(query.isColumnNull("added"));
 }
 

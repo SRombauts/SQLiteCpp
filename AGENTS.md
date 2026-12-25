@@ -19,6 +19,23 @@ clarifications.
 Treat changes to AGENTS.md and skills as documentation maintenance. Commit them separately from implementation,
 tests, and CI changes, even when the same task prompts both kinds of work.
 
+## Issue and Pull Request Workflow
+
+- **Create:** Assign every new issue and PR to `SRombauts`; apply relevant existing labels and a milestone when
+  appropriate. After setting assignee and milestone, set new issues to **Todo** with a milestone, otherwise **Backlog**.
+- **Replan:** When reopening or deferring an issue, or changing a milestone on an open issue in **Backlog** or **Todo**,
+  set **Todo** with a milestone, otherwise **Backlog**.
+- **Start:** Before starting investigation or implementation of an issue, set **In progress**.
+- **Link:** Use `Fix #NNN` in PR descriptions only for fully resolving PRs targeting the default branch. For other PRs,
+  use `Refs #NNN`; avoid manual development links that would close an issue prematurely.
+- **Review:** With draft PRs only, keep **In progress**; set **In review** when an implementation PR is ready for review
+  (manually for non-closing references). Return to **In progress** if work continues and no implementation PR is ready.
+- **Finish:** Set **Done** only when fully resolved; prefer automatic closure on merge into the default branch.
+  Close abandoned issues as **Not planned** and duplicates as **Duplicate**, identifying the original issue.
+- **Verify:** Prefer GitHub's automatic transitions; verify the native issue status and set it manually if needed via
+  the status menu or REST API (`gh api --method PATCH repos/SRombauts/SQLiteCpp/issues/NNN -f 'status=In progress'`).
+  Report any status you cannot set or verify; do not substitute labels.
+
 ## Core Non-Negotiables (MUST Follow)
 
 1. **RAII only**: Acquire resources in constructors, release in destructors

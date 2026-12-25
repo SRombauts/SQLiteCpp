@@ -206,6 +206,19 @@ TEST(Database, backup)
     EXPECT_TRUE(db.tableExists("test"));
 }
 
+TEST(Database, backupLoadMissingFile)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE);
+    db.exec("CREATE TABLE test (id INTEGER PRIMARY KEY, value TEXT)");
+
+    remove("missing.db3");
+    EXPECT_THROW(db.backup("missing.db3", SQLite::Database::Load), SQLite::Exception);
+    EXPECT_FALSE(std::ifstream("missing.db3").good());
+    remove("missing.db3");
+
+    EXPECT_TRUE(db.tableExists("test"));
+}
+
 #if SQLITE_VERSION_NUMBER >= 3007015 // SQLite v3.7.15 is first version with PRAGMA busy_timeout
 TEST(Database, busyTimeout)
 {

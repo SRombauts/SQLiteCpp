@@ -14,8 +14,8 @@
 
 #include <cstdint>     // for int64_t
 #include <iterator>    // for std::iterator_traits, std::input_iterator_tag
-#include <type_traits> // for std::is_same
-#include <utility>     // for std::move
+#include <type_traits> // for std::is_same, std::void_t
+#include <utility>     // for std::declval, std::move
 #include <sqlite3.h>   // for SQLITE_DONE
 
 #include <gtest/gtest.h>
@@ -591,6 +591,48 @@ TEST(Statement, stringView)
     EXPECT_TRUE(sv2 == query.getColumn(4).getStringView());
 }
 
+namespace
+{
+
+template<typename Parameter, typename Value, typename = void>
+struct CanBindNoCopy : std::false_type
+{
+};
+
+template<typename Parameter, typename Value>
+struct CanBindNoCopy<Parameter, Value, std::void_t<decltype(
+    std::declval<SQLite::Statement&>().bindNoCopy(std::declval<Parameter>(), std::declval<Value>()))>>
+    : std::true_type
+{
+};
+
+template<typename Parameter>
+void checkStringBindings()
+{
+    static_assert(!CanBindNoCopy<Parameter, std::string&&>::value);
+    static_assert(!CanBindNoCopy<Parameter, const std::string&&>::value);
+    static_assert(CanBindNoCopy<Parameter, std::string&>::value);
+    static_assert(CanBindNoCopy<Parameter, const std::string&>::value);
+    static_assert(CanBindNoCopy<Parameter, const char*>::value);
+    static_assert(CanBindNoCopy<Parameter, const char(&)[5]>::value);
+    static_assert(CanBindNoCopy<Parameter, std::string_view>::value);
+
+    static_assert(std::is_same_v<void, decltype(
+        std::declval<SQLite::Statement&>().bind(std::declval<Parameter>(), std::declval<std::string&&>()))>);
+    static_assert(std::is_same_v<void, decltype(
+        std::declval<SQLite::Statement&>().bind(std::declval<Parameter>(), std::declval<const std::string&&>()))>);
+}
+
+} // namespace
+
+TEST(Statement, bindNoCopyStringOverloads)
+{
+    checkStringBindings<int>();
+    checkStringBindings<const char*>();
+    checkStringBindings<const std::string&>();
+    checkStringBindings<std::string&&>();
+}
+
 TEST(Statement, bindNoCopy)
 {
     // Create a new database
@@ -629,19 +671,21 @@ TEST(Statement, bindNoCopy)
         EXPECT_EQ(txt2, query.getColumn(2).getString());
         EXPECT_EQ(static_cast<int>(txt2.size()), query.getColumn(2).getBytes());
         EXPECT_EQ(0, memcmp(blob, &query.getColumn(3).getString()[0], sizeof(blob)));
+        insert.clearBindings();
     }
 }
 
 TEST(Statement, bind64)
 {
     SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
-    SQLite::Statement query(db, "SELECT :copyIndex, :copyName, :copyStringName, :noCopyIndex, :noCopyName");
 
     const char copyIndex[] = {'c', '\0', 'i'};
     const char copyName[] = {'c', '\0', 'n'};
     const char copyStringName[] = {'c', '\0', 's'};
     const char noCopyIndex[] = {'n', '\0', 'i'};
     const char noCopyName[] = {'n', '\0', 'n'};
+
+    SQLite::Statement query(db, "SELECT :copyIndex, :copyName, :copyStringName, :noCopyIndex, :noCopyName");
 
     query.bind64(1, copyIndex, static_cast<uint64_t>(sizeof(copyIndex)));
     query.bind64(":copyName", copyName, static_cast<uint64_t>(sizeof(copyName)));
@@ -926,6 +970,7 @@ TEST(Statement, bindNoCopyByName)
         EXPECT_EQ(txt2, query.getColumn(2).getString());
         EXPECT_EQ(static_cast<int>(txt2.size()), query.getColumn(2).getBytes());
         EXPECT_EQ(0, memcmp(blob, &query.getColumn(3).getString()[0], sizeof(blob)));
+        insert.clearBindings();
     }
 
     insert.reset();
@@ -956,6 +1001,7 @@ TEST(Statement, bindNoCopyByName)
         EXPECT_EQ(txt2, query.getColumn(2).getString());
         EXPECT_EQ(static_cast<int>(txt2.size()), query.getColumn(2).getBytes());
         EXPECT_EQ(0, memcmp(blob, &query.getColumn(3).getString()[0], sizeof(blob)));
+        insert.clearBindings();
     }
 }
 

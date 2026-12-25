@@ -397,8 +397,8 @@ if (query.executeStep())
 ```
 
 `bindNoCopy()` avoids the copy, but the backing data must stay valid and unchanged
-until the parameter is rebound or the statement is finalized. Calling `reset()`
-does not release that binding. The view returned by `getStringView()` also
+until the binding is replaced or cleared, or the underlying statement is finalized.
+Calling `reset()` does not release that binding. The view returned by `getStringView()` also
 borrows SQLite-owned memory; copy it if it must outlive the current row.
 
 ### The first sample demonstrates how to query a database and get results:

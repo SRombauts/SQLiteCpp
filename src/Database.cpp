@@ -435,7 +435,7 @@ void Database::backup(const char* apFilename, BackupType aType)
 {
     // Open the database file identified by apFilename
     const int otherFlags = (aType == BackupType::Save) ? (SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE)
-                                                       : SQLite::OPEN_READONLY;
+                                                       : SQLite::OPEN_READWRITE;
     Database otherDatabase(apFilename, otherFlags);
 
     // For a 'Save' operation, data is copied from the current Database to the other. A 'Load' is the reverse.

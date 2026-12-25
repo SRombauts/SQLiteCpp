@@ -186,9 +186,10 @@ public:
     /**
      * @brief Bind a string value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1).
      *
-     * The string can contain null characters as it is binded using its size.
+     * The string can contain null characters as it is bound using its size.
      *
-     * @warning Uses the SQLITE_STATIC flag, avoiding a copy of the data. The string must remains unchanged while executing the statement.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const int aIndex, const std::string&    aValue);
     /**
@@ -196,8 +197,8 @@ public:
      *
      * The string can contain null characters as it is bound using its size.
      *
-     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the parameter is
-     *          rebound or the statement is finalized. Resetting the statement does not clear the binding.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const int aIndex, const std::string_view aValue);
     /**
@@ -205,13 +206,15 @@ public:
      *
      * Main usage is with null-terminated literal text (aka in code static strings)
      *
-     * @warning Uses the SQLITE_STATIC flag, avoiding a copy of the data. The string must remains unchanged while executing the statement.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const int aIndex, const char*           apValue);
     /**
      * @brief Bind a binary blob value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
-     * @warning Uses the SQLITE_STATIC flag, avoiding a copy of the data. The string must remains unchanged while executing the statement.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const int aIndex, const void*           apValue, const int aSize);
     /**
@@ -222,14 +225,14 @@ public:
      * @param[in] aSize   Size of the binary data in bytes
      * @throw SQLite::Exception in case of error
      *
-     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the parameter is
-     *          rebound or the statement is finalized. Resetting the statement does not clear the binding.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy64(const int aIndex, const void* apValue, const uint64_t aSize);
     /**
-     * @brief Deleted, because the value's lifetime could not be guaranteed. Use bind().
+     * @brief Deleted for both const and non-const string rvalues. Use bind() instead.
      */
-    void bindNoCopy(const int aIndex, std::string&& aValue) = delete;
+    void bindNoCopy(const int aIndex, const std::string&& aValue) = delete;
 
     /**
      * @brief Bind a NULL value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
@@ -319,9 +322,10 @@ public:
     /**
      * @brief Bind a string value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
-     * The string can contain null characters as it is binded using its size.
+     * The string can contain null characters as it is bound using its size.
      *
-     * @warning Uses the SQLITE_STATIC flag, avoiding a copy of the data. The string must remains unchanged while executing the statement.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const char* apName, const std::string&  aValue)
     {
@@ -332,8 +336,8 @@ public:
      *
      * The string can contain null characters as it is bound using its size.
      *
-     * @warning Uses SQLITE_STATIC. Keep the data valid and unchanged until the parameter is
-     *          rebound or the statement is finalized. Resetting the statement does not clear bindings.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const char* apName, const std::string_view aValue)
     {
@@ -344,7 +348,8 @@ public:
      *
      * Main usage is with null-terminated literal text (aka in code static strings)
      *
-     * @warning Uses the SQLITE_STATIC flag, avoiding a copy of the data. The string must remains unchanged while executing the statement.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const char* apName, const char*         apValue)
     {
@@ -353,7 +358,8 @@ public:
     /**
      * @brief Bind a binary blob value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
-     * @warning Uses the SQLITE_STATIC flag, avoiding a copy of the data. The string must remains unchanged while executing the statement.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const char* apName, const void*         apValue, const int aSize)
     {
@@ -367,17 +373,17 @@ public:
      * @param[in] aSize   Size of the binary data in bytes
      * @throw SQLite::Exception in case of error
      *
-     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the parameter is
-     *          rebound or the statement is finalized. Resetting the statement does not clear the binding.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy64(const char* apName, const void* apValue, const uint64_t aSize)
     {
         bindNoCopy64(getIndex(apName), apValue, aSize);
     }
     /**
-     * @brief Deleted, because the value's lifetime could not be guaranteed. Use bind().
+     * @brief Deleted for both const and non-const string rvalues. Use bind() instead.
      */
-    void bindNoCopy(const char* apName, std::string&& aValue) = delete;
+    void bindNoCopy(const char* apName, const std::string&& aValue) = delete;
     /**
      * @brief Bind a NULL value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
@@ -470,9 +476,10 @@ public:
     /**
      * @brief Bind a string value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
-     * The string can contain null characters as it is binded using its size.
+     * The string can contain null characters as it is bound using its size.
      *
-     * @warning Uses the SQLITE_STATIC flag, avoiding a copy of the data. The string must remains unchanged while executing the statement.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const std::string& aName, const std::string& aValue)
     {
@@ -483,8 +490,8 @@ public:
      *
      * The string can contain null characters as it is bound using its size.
      *
-     * @warning Uses SQLITE_STATIC. Keep the data valid and unchanged until the parameter is
-     *          rebound or the statement is finalized. Resetting the statement does not clear bindings.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const std::string& aName, const std::string_view aValue)
     {
@@ -495,7 +502,8 @@ public:
      *
      * Main usage is with null-terminated literal text (aka in code static strings)
      *
-     * @warning Uses the SQLITE_STATIC flag, avoiding a copy of the data. The string must remains unchanged while executing the statement.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const std::string& aName, const char*        apValue)
     {
@@ -504,7 +512,8 @@ public:
     /**
      * @brief Bind a binary blob value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
-     * @warning Uses the SQLITE_STATIC flag, avoiding a copy of the data. The string must remains unchanged while executing the statement.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const std::string& aName, const void*        apValue, const int aSize)
     {
@@ -518,17 +527,17 @@ public:
      * @param[in] aSize   Size of the binary data in bytes
      * @throw SQLite::Exception in case of error
      *
-     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the parameter is
-     *          rebound or the statement is finalized. Resetting the statement does not clear the binding.
+     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
+     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy64(const std::string& aName, const void* apValue, const uint64_t aSize)
     {
         bindNoCopy64(aName.c_str(), apValue, aSize);
     }
     /**
-     * @brief Deleted, because the value's lifetime could not be guaranteed. Use bind().
+     * @brief Deleted for both const and non-const string rvalues. Use bind() instead.
      */
-    void bindNoCopy(const std::string& aName, std::string&& aValue) = delete;
+    void bindNoCopy(const std::string& aName, const std::string&& aValue) = delete;
     /**
      * @brief Bind a NULL value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *

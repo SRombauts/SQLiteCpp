@@ -15,6 +15,9 @@
 #include <SQLiteCpp/SQLiteCppExport.h>
 #include <SQLiteCpp/Exception.h>
 
+#include <string>
+#include <string_view>
+
 namespace SQLite
 {
 
@@ -66,7 +69,7 @@ public:
      * Exception is thrown in case of error, then the Savepoint is NOT
      * initiated.
      */
-    Savepoint(Database& aDatabase, const std::string& aName);
+    Savepoint(Database& aDatabase, std::string_view aName);
 
     // Savepoint is non-copyable
     Savepoint(const Savepoint&) = delete;

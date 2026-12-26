@@ -20,15 +20,15 @@ namespace SQLite
 {
 
 // Begins the SQLite savepoint
-Savepoint::Savepoint(Database& aDatabase, const std::string& aName)
-    : mDatabase(aDatabase), msName(aName)
+Savepoint::Savepoint(Database& aDatabase, std::string_view aName)
+    : mDatabase(aDatabase)
 {
     // workaround because you cannot bind to SAVEPOINT
     // escape name for use in query
     Statement stmt(mDatabase, "SELECT quote(?)");
-    stmt.bind(1, msName);
+    stmt.bindNoCopy(1, aName);
     stmt.executeStep();
-    msName = stmt.getColumn(0).getText();
+    msName = stmt.getColumn(0).getString();
 
     mDatabase.exec(std::string("SAVEPOINT ") + msName);
 }

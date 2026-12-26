@@ -152,17 +152,16 @@ public:
     /**
      * @brief Bind a string value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
-     * @note Uses the SQLITE_TRANSIENT flag, making a copy of the data, for SQLite internal use
-     */
-    void bind(const int aIndex, const std::string&  aValue);
-    /**
-     * @brief Bind a string value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
+     * The view may contain embedded NULs and need not be null-terminated. An empty view binds empty TEXT.
+     * std::string values convert implicitly to std::string_view.
      *
      * @note Uses the SQLITE_TRANSIENT flag, making a copy of the data, for SQLite internal use
      */
     void bind(const int aIndex, const std::string_view aValue);
     /**
      * @brief Bind a text value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
+     *
+     * The input must be null-terminated, or nullptr to bind SQL NULL.
      *
      * @note Uses the SQLITE_TRANSIENT flag, making a copy of the data, for SQLite internal use
      */
@@ -187,16 +186,7 @@ public:
     /**
      * @brief Bind a string value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1).
      *
-     * The string can contain null characters as it is bound using its size.
-     *
-     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
-     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
-     */
-    void bindNoCopy(const int aIndex, const std::string&    aValue);
-    /**
-     * @brief Bind a string value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1).
-     *
-     * The string can contain null characters as it is bound using its size.
+     * The view may contain embedded NULs and need not be null-terminated. An empty view binds empty TEXT.
      *
      * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
      *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
@@ -205,7 +195,7 @@ public:
     /**
      * @brief Bind a text value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
-     * Main usage is with null-terminated literal text (aka in code static strings)
+     * The input must be null-terminated, or nullptr to bind SQL NULL.
      *
      * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
      *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
@@ -275,15 +265,6 @@ public:
      *
      * @note Uses the SQLITE_TRANSIENT flag, making a copy of the data, for SQLite internal use
      */
-    void bind(const char* apName, const std::string&    aValue)
-    {
-        bind(getIndex(apName), aValue);
-    }
-    /**
-     * @brief Bind a string value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
-     *
-     * @note Uses the SQLITE_TRANSIENT flag, making a copy of the data, for SQLite internal use
-     */
     void bind(const char* apName, const std::string_view aValue)
     {
         bind(getIndex(apName), aValue);
@@ -323,19 +304,7 @@ public:
     /**
      * @brief Bind a string value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
-     * The string can contain null characters as it is bound using its size.
-     *
-     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
-     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
-     */
-    void bindNoCopy(const char* apName, const std::string&  aValue)
-    {
-        bindNoCopy(getIndex(apName), aValue);
-    }
-    /**
-     * @brief Bind a string value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
-     *
-     * The string can contain null characters as it is bound using its size.
+     * The view may contain embedded NULs and need not be null-terminated. An empty view binds empty TEXT.
      *
      * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
      *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
@@ -347,7 +316,7 @@ public:
     /**
      * @brief Bind a text value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
-     * Main usage is with null-terminated literal text (aka in code static strings)
+     * The input must be null-terminated, or nullptr to bind SQL NULL.
      *
      * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
      *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
@@ -429,16 +398,7 @@ public:
      *
      * @note Uses the SQLITE_TRANSIENT flag, making a copy of the data, for SQLite internal use
      */
-    void bind(const std::string& aName, const std::string&    aValue)
-    {
-        bind(aName.c_str(), aValue);
-    }
-    /**
-     * @brief Bind a string value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
-     *
-     * @note Uses the SQLITE_TRANSIENT flag, making a copy of the data, for SQLite internal use
-     */
-    void bind(const std::string& aName, const std::string_view     aValue )
+    void bind(const std::string& aName, const std::string_view aValue)
     {
         bind(aName.c_str(), aValue);
     }
@@ -477,19 +437,7 @@ public:
     /**
      * @brief Bind a string value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
-     * The string can contain null characters as it is bound using its size.
-     *
-     * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
-     *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
-     */
-    void bindNoCopy(const std::string& aName, const std::string& aValue)
-    {
-        bindNoCopy(aName.c_str(), aValue);
-    }
-    /**
-     * @brief Bind a string value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
-     *
-     * The string can contain null characters as it is bound using its size.
+     * The view may contain embedded NULs and need not be null-terminated. An empty view binds empty TEXT.
      *
      * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
      *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
@@ -501,7 +449,7 @@ public:
     /**
      * @brief Bind a text value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
-     * Main usage is with null-terminated literal text (aka in code static strings)
+     * The input must be null-terminated, or nullptr to bind SQL NULL.
      *
      * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
      *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.

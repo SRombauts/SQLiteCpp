@@ -12,6 +12,7 @@
 #include <SQLiteCpp/Database.h>
 #include <SQLiteCpp/Statement.h>
 
+#include <cstddef>     // for std::nullptr_t
 #include <cstdint>     // for int64_t
 #include <iterator>    // for std::iterator_traits, std::input_iterator_tag
 #include <type_traits> // for std::is_same, std::void_t
@@ -614,6 +615,7 @@ void checkStringBindings()
     static_assert(CanBindNoCopy<Parameter, std::string&>::value);
     static_assert(CanBindNoCopy<Parameter, const std::string&>::value);
     static_assert(CanBindNoCopy<Parameter, const char*>::value);
+    static_assert(CanBindNoCopy<Parameter, std::nullptr_t>::value);
     static_assert(CanBindNoCopy<Parameter, const char(&)[5]>::value);
     static_assert(CanBindNoCopy<Parameter, std::string_view>::value);
 
@@ -631,6 +633,78 @@ TEST(Statement, bindNoCopyStringOverloads)
     checkStringBindings<const char*>();
     checkStringBindings<const std::string&>();
     checkStringBindings<std::string&&>();
+}
+
+TEST(Statement, textBindingOverloads)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    const auto testBindings = [&](const auto& aParameter)
+    {
+        const std::string value("a\0b", 3);
+        const char slice[] = {'x', 'y', 'z'};
+        SQLite::Statement query(db, "SELECT :value");
+        const auto checkText = [&](const std::string_view aExpected)
+        {
+            ASSERT_TRUE(query.executeStep());
+            EXPECT_TRUE(query.getColumn(0).isText());
+            EXPECT_EQ(aExpected, query.getColumn(0).getStringView());
+            EXPECT_EQ(aExpected.size(), query.getColumn(0).getBytes());
+            query.reset();
+        };
+        const auto checkNull = [&]()
+        {
+            ASSERT_TRUE(query.executeStep());
+            EXPECT_TRUE(query.isColumnNull(0));
+            query.reset();
+        };
+
+        // Copying bindings must not depend on the caller's storage after bind() returns.
+        {
+            std::string temporary(value);
+            query.bind(aParameter, temporary);
+            temporary[0] = 'z';
+        }
+        checkText(value);
+        query.bind(aParameter, std::string("temporary"));
+        checkText("temporary");
+        query.bind(aParameter, "literal");
+        checkText("literal");
+        query.bind(aParameter, std::string_view(slice, 2));
+        checkText("xy");
+        query.bind(aParameter, std::string());
+        checkText("");
+        query.bind(aParameter, std::string_view());
+        checkText("");
+        query.bind(aParameter, static_cast<const char*>(nullptr));
+        checkNull();
+
+        query.bindNoCopy(aParameter, value);
+        checkText(value);
+        checkText(value); // reset() preserves the binding.
+        query.bindNoCopy(aParameter, "literal");
+        checkText("literal");
+        query.bindNoCopy(aParameter, std::string_view(slice, 2));
+        checkText("xy");
+        query.bindNoCopy(aParameter, std::string_view());
+        checkText("");
+        query.bindNoCopy(aParameter, nullptr);
+        checkNull();
+        query.clearBindings();
+
+        query.bind(aParameter, slice, 2);
+        ASSERT_TRUE(query.executeStep());
+        EXPECT_TRUE(query.getColumn(0).isBlob());
+        EXPECT_EQ("xy", query.getColumn(0).getString());
+        query.reset();
+        query.bindNoCopy(aParameter, slice, 2);
+        ASSERT_TRUE(query.executeStep());
+        EXPECT_TRUE(query.getColumn(0).isBlob());
+        EXPECT_EQ("xy", query.getColumn(0).getString());
+    };
+
+    testBindings(1);
+    testBindings(":value");
+    testBindings(std::string(":value"));
 }
 
 TEST(Statement, bindNoCopy)

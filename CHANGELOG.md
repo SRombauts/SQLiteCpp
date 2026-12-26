@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Remove the deprecated `Savepoint::rollback()` alias; use `rollbackTo()` instead (#585)
 - Remove redundant C++11/C++14/C++17 compatibility guards (#589)
+- Remove redundant `std::string` value overloads from `Statement::bind()` and `bindNoCopy()` (ABI change) (#647)
 
 ### Fixed
 

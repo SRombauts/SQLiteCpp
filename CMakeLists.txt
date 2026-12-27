@@ -94,6 +94,7 @@ else (MSVC) # Unix/macOS/MinGW
             add_compile_options (-coverage)
             set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -coverage")
             set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -coverage")
+            set(CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} -coverage")
         endif ()
     endif (CMAKE_COMPILER_IS_GNUCXX)
 endif (MSVC)
@@ -586,6 +587,16 @@ if (SQLITECPP_BUILD_TESTS)
     # add the unit test executable
     add_executable(SQLiteCpp_tests ${SQLITECPP_TESTS})
     target_link_libraries(SQLiteCpp_tests SQLiteCpp)
+
+    if (NOT SQLITE_OMIT_LOAD_EXTENSION)
+        add_library(SQLiteCpp_test_extension MODULE tests/load_extension.cpp)
+        # Only the extension entry point ABI is needed; do not link another SQLite library.
+        target_include_directories(SQLiteCpp_test_extension PRIVATE sqlite3)
+        set_target_properties(SQLiteCpp_test_extension PROPERTIES CXX_VISIBILITY_PRESET default)
+        add_dependencies(SQLiteCpp_tests SQLiteCpp_test_extension)
+        target_compile_definitions(SQLiteCpp_tests PRIVATE
+            SQLITECPP_TEST_EXTENSION_PATH="$<TARGET_FILE:SQLiteCpp_test_extension>")
+    endif ()
 
     find_package(GTest)
     if (GTEST_FOUND)

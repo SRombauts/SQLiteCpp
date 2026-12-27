@@ -319,6 +319,21 @@ TEST(Statement, tryExecuteStep)
     EXPECT_EQ(insert.tryReset(), SQLITE_CONSTRAINT);
 }
 
+TEST(Statement, expandedSqlLengthLimit)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    SQLite::Statement query(db, "SELECT ?");
+    query.bind(1, "abcdefghijklmnopqrstuvwxyz");
+
+    EXPECT_EQ("SELECT 'abcdefghijklmnopqrstuvwxyz'", query.getExpandedSQL());
+
+    const int originalLimit = sqlite3_limit(db.getHandle(), SQLITE_LIMIT_LENGTH, 16);
+    EXPECT_TRUE(query.getExpandedSQL().empty());
+
+    sqlite3_limit(db.getHandle(), SQLITE_LIMIT_LENGTH, originalLimit);
+    EXPECT_EQ("SELECT 'abcdefghijklmnopqrstuvwxyz'", query.getExpandedSQL());
+}
+
 TEST(Statement, bindings)
 {
     // Create a new database

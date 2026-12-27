@@ -309,6 +309,20 @@ if get_option('SQLITECPP_BUILD_TESTS')
         sqlite3_dep,
     ]
 
+    test_dependencies = []
+    if '-DSQLITE_OMIT_LOAD_EXTENSION' not in sqlitecpp_args
+        test_extension = shared_module(
+            'sqlitecpp_test_extension',
+            'tests/load_extension.cpp',
+            include_directories: include_directories('sqlite3'),
+            gnu_symbol_visibility: 'default',
+        )
+        sqlitecpp_test_args += [
+            '-DSQLITECPP_TEST_EXTENSION_PATH="' + test_extension.full_path().replace('\\', '/') + '"',
+        ]
+        test_dependencies += [test_extension]
+    endif
+
     testexe = executable('testexe', sqlitecpp_test_srcs,
                      dependencies: sqlitecpp_test_dependencies,
                      cpp_args: sqlitecpp_test_args,
@@ -317,7 +331,7 @@ if get_option('SQLITECPP_BUILD_TESTS')
 
     test_args = []
 
-    test('sqlitecpp unit tests', testexe, args: test_args)
+    test('sqlitecpp unit tests', testexe, args: test_args, depends: test_dependencies)
 
     metadata_consumer = executable(
         'column_metadata_consumer',

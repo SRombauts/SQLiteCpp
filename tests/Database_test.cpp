@@ -606,7 +606,10 @@ TEST(Database, loadExtension)
     // Try to load a non-existing extension (no dynamic library found)
     EXPECT_THROW(db.loadExtension("non-existing-extension", "entry-point"), SQLite::Exception);
 
-    // TODO: test a proper extension
+#ifdef SQLITECPP_TEST_EXTENSION_PATH
+    EXPECT_THROW(db.loadExtension(SQLITECPP_TEST_EXTENSION_PATH, "nonexistent_entry_point"), SQLite::Exception);
+    EXPECT_NO_THROW(db.loadExtension(SQLITECPP_TEST_EXTENSION_PATH, "sqlite3_test_init"));
+#endif
 }
 
 TEST(Database, getHeaderInfo)

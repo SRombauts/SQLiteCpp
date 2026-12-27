@@ -18,6 +18,8 @@
 #include <gtest/gtest.h>
 
 #include <cstdio>
+#include <string>
+#include <string_view>
 
 TEST(VariadicBind, invalid)
 {
@@ -102,4 +104,31 @@ TEST(VariadicBind, invalid)
         EXPECT_EQ(std::make_pair(2,std::string{"two"}), results.at(1));
         EXPECT_EQ(std::make_pair(3,std::string{"three"}), results.at(2));
     }
+}
+
+TEST(VariadicBind, textValues)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    SQLite::Statement query(db, "SELECT ?, ?, ?, ?, ?, ?");
+    const std::string value("a\0b", 3);
+    const char slice[] = {'x', 'y', 'z'};
+    const std::string_view part(slice, 2);
+    const auto checkValues = [&]()
+    {
+        ASSERT_TRUE(query.executeStep());
+        EXPECT_EQ("literal", query.getColumn(0).getString());
+        EXPECT_EQ(value, query.getColumn(1).getString());
+        EXPECT_EQ("temporary", query.getColumn(2).getString());
+        EXPECT_EQ("xy", query.getColumn(3).getString());
+        EXPECT_TRUE(query.getColumn(4).isText());
+        EXPECT_EQ("", query.getColumn(4).getString());
+        EXPECT_TRUE(query.isColumnNull(5));
+        query.reset();
+    };
+
+    SQLite::bind(query, "literal", value, std::string("temporary"), part, std::string_view(), nullptr);
+    checkValues();
+    SQLite::bind(query, std::make_tuple("literal", value, std::string("temporary"), part,
+                                       std::string_view(), nullptr));
+    checkValues();
 }

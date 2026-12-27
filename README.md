@@ -375,7 +375,10 @@ or uncoment the line at the end of [build.sh](build.sh)
 
 ### Using `std::string_view` (C++17)
 
-Binding a string view copies exactly its bytes, even if the view is not null-terminated:
+Binding a string view copies exactly its bytes, even if the view is not null-terminated.
+`std::string` values convert implicitly to `std::string_view`. A null C-string pointer binds
+SQL NULL; empty strings and empty views bind empty TEXT.
+For named bindings, parameter names still need to be null-terminated.
 
 ```C++
 SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
@@ -398,8 +401,15 @@ if (query.executeStep())
 
 `bindNoCopy()` avoids the copy, but the backing data must stay valid and unchanged
 until the binding is replaced or cleared, or the underlying statement is finalized.
-Calling `reset()` does not release that binding. The view returned by `getStringView()` also
+Calling `reset()` does not release that binding. `bindNoCopy()` rejects temporary `std::string`
+values, but it cannot detect views or pointers to expired storage.
+The view returned by `getStringView()` also
 borrows SQLite-owned memory; copy it if it must outlive the current row.
+
+Since 4.0, the `const std::string&` value overloads of `bind()` and `bindNoCopy()` are removed.
+Ordinary string arguments still work; callers taking pointers to those overloads must use the
+`std::string_view` signature instead. Custom types convertible only to `std::string` need an
+explicit conversion. Rebuild consumers against the new ABI.
 
 ### The first sample demonstrates how to query a database and get results:
 

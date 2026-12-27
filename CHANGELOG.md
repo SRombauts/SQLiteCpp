@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix Windows header reads for UTF-8 filenames. Pass UTF-8 paths in place of the ANSI workaround (#635)
 - Reject NUL bytes in SQL supplied as `std::string` before preparing or executing any prefix (#643)
 - Reject const string rvalues in `Statement::bindNoCopy()` (#645)
+- Fix a memory leak in `Statement::getExpandedSQL()` if constructing the result string throws (#654)
 
 ### Added
 

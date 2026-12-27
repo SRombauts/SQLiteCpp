@@ -19,6 +19,7 @@
 
 #include <sqlite3.h>
 #include <cstring>
+#include <memory>
 
 // check for if SQLite3 version >= 3.14.0
 #if SQLITE_VERSION_NUMBER < 3014000
@@ -395,14 +396,14 @@ const char* Statement::getErrorMsg() const noexcept
 
 
 // Return a UTF-8 string containing the SQL text of prepared statement with bound parameters expanded.
-std::string Statement::getExpandedSQL() const {
+std::string Statement::getExpandedSQL() const
+{
     #ifdef SQLITECPP_DISABLE_SQLITE3_EXPANDED_SQL
     throw SQLite::Exception("this version of SQLiteCpp does not support expanded SQL");
     #else
-    char* expanded = sqlite3_expanded_sql(getPreparedStatement());
-    std::string expandedString(expanded ? expanded : "");
-    sqlite3_free(expanded);
-    return expandedString;
+    const std::unique_ptr<char, decltype(&sqlite3_free)> expanded(sqlite3_expanded_sql(getPreparedStatement()),
+                                                                &sqlite3_free);
+    return expanded ? expanded.get() : "";
     #endif
 }
 

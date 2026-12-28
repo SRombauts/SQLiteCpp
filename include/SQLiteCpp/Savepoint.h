@@ -64,7 +64,7 @@ public:
      * @brief Begins the SQLite savepoint
      *
      * @param[in] aDatabase the SQLite Database Connection
-     * @param[in] aName the name of the Savepoint
+     * @param[in] aName the name of the Savepoint; its storage need not outlive this constructor
      *
      * Exception is thrown in case of error, then the Savepoint is NOT
      * initiated.

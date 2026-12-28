@@ -36,7 +36,8 @@ jobs:
             name: "Ubuntu Latest GCC",
             os: ubuntu-latest,
             cc: "gcc", cxx: "g++",
-            extra_path: ""
+            extra_path: "",
+            disable_expanded_sql: true
           }
         - {
             name: "Ubuntu Latest Clang",
@@ -97,9 +98,12 @@ jobs:
         CXX: ${{matrix.config.cxx}}
         C_LD: ${{matrix.config.c_ld}}
         CXX_LD: ${{matrix.config.cxx_ld}}
-      run: |
-        # setup the build directory with tests and examples enabled
-        meson setup builddir -DSQLITECPP_BUILD_TESTS=true -DSQLITECPP_BUILD_EXAMPLES=true --force-fallback-for=sqlite3
+      run: >-
+        meson setup builddir
+        -DSQLITECPP_BUILD_TESTS=true
+        -DSQLITECPP_BUILD_EXAMPLES=true
+        --force-fallback-for=sqlite3
+        -DSQLITECPP_DISABLE_SQLITE3_EXPANDED_SQL=${{ matrix.config.disable_expanded_sql && 'true' || 'false' }}
     - name: build meson project
       run: |
         # build the project

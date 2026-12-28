@@ -24,6 +24,7 @@ jobs:
             internal_sqlite: "OFF",
             shared: "OFF",
             omit_load_extension: "ON",
+            disable_expanded_sql: "ON",
           }
         - {
             name: "Ubuntu bundled SQLite static",
@@ -31,6 +32,7 @@ jobs:
             internal_sqlite: "ON",
             shared: "OFF",
             omit_load_extension: "OFF",
+            disable_expanded_sql: "OFF",
           }
         - {
             name: "Ubuntu bundled SQLite shared",
@@ -38,6 +40,7 @@ jobs:
             internal_sqlite: "ON",
             shared: "ON",
             omit_load_extension: "OFF",
+            disable_expanded_sql: "OFF",
           }
         - {
             name: "Ubuntu system SQLite shared",
@@ -45,6 +48,7 @@ jobs:
             internal_sqlite: "OFF",
             shared: "ON",
             omit_load_extension: "ON",
+            disable_expanded_sql: "OFF",
           }
 
     steps:
@@ -58,6 +62,7 @@ jobs:
         -DSQLITECPP_INTERNAL_SQLITE=${{ matrix.config.internal_sqlite }}
         -DBUILD_SHARED_LIBS=${{ matrix.config.shared }}
         -DSQLITE_OMIT_LOAD_EXTENSION=${{ matrix.config.omit_load_extension }}
+        -DSQLITECPP_DISABLE_EXPANDED_SQL=${{ matrix.config.disable_expanded_sql }}
         -DSQLITECPP_BUILD_TESTS=ON -DSQLITECPP_BUILD_EXAMPLES=ON
         -DSQLITECPP_RUN_CPPCHECK=OFF -DSQLITECPP_RUN_CPPLINT=OFF ..
       working-directory: build

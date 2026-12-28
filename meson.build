@@ -140,6 +140,9 @@ disable_sqlitecpp_expanded_sql = get_option('SQLITECPP_DISABLE_SQLITE3_EXPANDED_
 ## Disable the use of sqlite3_expanded_sql (from sqlite3 3.14.0)
 if disable_sqlitecpp_expanded_sql
     sqlitecpp_args += ['-DSQLITECPP_DISABLE_SQLITE3_EXPANDED_SQL']
+    sqlitecpp_dep_args += ['-DSQLITECPP_DISABLE_SQLITE3_EXPANDED_SQL']
+    # Derive the test expectation from the option, not the library definition.
+    sqlitecpp_test_args += ['-DSQLITECPP_EXPECT_DISABLED_EXPANDED_SQL']
 endif
 
 ## stack protection hardening

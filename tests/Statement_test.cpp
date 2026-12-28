@@ -319,12 +319,15 @@ TEST(Statement, tryExecuteStep)
     EXPECT_EQ(insert.tryReset(), SQLITE_CONSTRAINT);
 }
 
-TEST(Statement, expandedSqlLengthLimit)
+TEST(Statement, expandedSql)
 {
     SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
     SQLite::Statement query(db, "SELECT ?");
     query.bind(1, "abcdefghijklmnopqrstuvwxyz");
 
+#ifdef SQLITECPP_EXPECT_DISABLED_EXPANDED_SQL
+    EXPECT_THROW(query.getExpandedSQL(), SQLite::Exception);
+#else
     EXPECT_EQ("SELECT 'abcdefghijklmnopqrstuvwxyz'", query.getExpandedSQL());
 
     const int originalLimit = sqlite3_limit(db.getHandle(), SQLITE_LIMIT_LENGTH, 16);
@@ -332,6 +335,7 @@ TEST(Statement, expandedSqlLengthLimit)
 
     sqlite3_limit(db.getHandle(), SQLITE_LIMIT_LENGTH, originalLimit);
     EXPECT_EQ("SELECT 'abcdefghijklmnopqrstuvwxyz'", query.getExpandedSQL());
+#endif
 }
 
 TEST(Statement, bindings)
@@ -360,7 +364,9 @@ TEST(Statement, bindings)
         insert.bind(1, text);
         insert.bind(2, integer);
         insert.bind(3, dbl);
+#ifndef SQLITECPP_EXPECT_DISABLED_EXPANDED_SQL
         EXPECT_EQ(insert.getExpandedSQL(), "INSERT INTO test VALUES (NULL, 'first', -123, 0.123)");
+#endif
         EXPECT_EQ(1, insert.exec());
         EXPECT_EQ(SQLITE_DONE, db.getErrorCode());
 

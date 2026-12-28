@@ -746,7 +746,8 @@ public:
         return mQuery;
     }
 
-    // Return a UTF-8 string containing the SQL text of prepared statement with bound parameters expanded.
+    /// Return the UTF-8 SQL text with bound parameters expanded, or an empty string if expansion fails.
+    /// @throw SQLite::Exception if expanded SQL support is disabled.
     std::string getExpandedSQL() const;
 
     /// Return the number of columns in the prepared statement's result set.

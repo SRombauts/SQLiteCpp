@@ -377,7 +377,8 @@ endif (SQLITECPP_DISABLE_STD_FILESYSTEM)
 option(SQLITECPP_DISABLE_EXPANDED_SQL "Disable the use of sqlite3_expanded_sql in SQLiteCpp." OFF)
 if (SQLITECPP_DISABLE_EXPANDED_SQL)
     message (STATUS "Disabling sqlite3_expanded_sql support")
-    target_compile_definitions(SQLiteCpp PUBLIC SQLITECPP_DISABLE_EXPANDED_SQL)
+    # Keep the original public definition for consumers that check it.
+    target_compile_definitions(SQLiteCpp PUBLIC SQLITECPP_DISABLE_EXPANDED_SQL SQLITECPP_DISABLE_SQLITE3_EXPANDED_SQL)
 endif (SQLITECPP_DISABLE_EXPANDED_SQL)
 
 # Link target with pthread and dl for Unix
@@ -587,6 +588,11 @@ if (SQLITECPP_BUILD_TESTS)
     # add the unit test executable
     add_executable(SQLiteCpp_tests ${SQLITECPP_TESTS})
     target_link_libraries(SQLiteCpp_tests SQLiteCpp)
+
+    # Derive the test expectation from the option, not the library definition.
+    if (SQLITECPP_DISABLE_EXPANDED_SQL)
+        target_compile_definitions(SQLiteCpp_tests PRIVATE SQLITECPP_EXPECT_DISABLED_EXPANDED_SQL)
+    endif ()
 
     if (NOT SQLITE_OMIT_LOAD_EXTENSION)
         add_library(SQLiteCpp_test_extension MODULE tests/load_extension.cpp)

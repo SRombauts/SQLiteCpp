@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reject NUL bytes in SQL supplied as `std::string` before preparing or executing any prefix (#643)
 - Reject const string rvalues in `Statement::bindNoCopy()` (#645)
 - Fix a memory leak in `Statement::getExpandedSQL()` if constructing the result string throws (#654)
+- Fix the CMake option for disabling expanded SQL (#656)
 
 ### Added
 

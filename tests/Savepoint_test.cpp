@@ -18,6 +18,9 @@
 
 #include <cstdio>
 
+using namespace std::string_literals;
+using namespace std::string_view_literals;
+
 TEST(Savepoint, releaseAndRollback)
 {
     // Create a new database
@@ -46,7 +49,7 @@ TEST(Savepoint, releaseAndRollback)
     // Automatic rollback if release() is not called before the end of scope.
     {
         // Begin savepoint
-        SQLite::Savepoint savepoint(db, "sp2");
+        SQLite::Savepoint savepoint(db, "sp2"s);
 
         // Insert a second value that will be rolled back.
         EXPECT_EQ(1, db.exec("INSERT INTO test VALUES (NULL, 'third')"));
@@ -59,7 +62,7 @@ TEST(Savepoint, releaseAndRollback)
     try
     {
         // Begin savepoint
-        SQLite::Savepoint savepoint(db, "sp3");
+        SQLite::Savepoint savepoint(db, "sp3"sv);
 
         // Insert a second value that will be rolled back.
         EXPECT_EQ(1, db.exec("INSERT INTO test VALUES (NULL, 'second')"));
@@ -102,6 +105,28 @@ TEST(Savepoint, releaseAndRollback)
         EXPECT_STREQ("first", query.getColumn(1).getText());
     }
     EXPECT_EQ(1, nbRows);
+}
+
+TEST(Savepoint, nonNullTerminatedName)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+
+    const std::string_view name = "sp'1suffix"sv.substr(0, 4);
+    SQLite::Savepoint savepoint(db, name);
+
+    // Check the exact name independently of the wrapper's stored name.
+    EXPECT_NO_THROW(db.exec("ROLLBACK TO SAVEPOINT 'sp''1'"));
+    EXPECT_NO_THROW(savepoint.release());
+}
+
+TEST(Savepoint, emptyName)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+
+    SQLite::Savepoint savepoint(db, std::string_view{});
+
+    EXPECT_NO_THROW(db.exec("ROLLBACK TO SAVEPOINT ''"));
+    EXPECT_NO_THROW(savepoint.release());
 }
 
 TEST(Savepoint, rollbackTo)

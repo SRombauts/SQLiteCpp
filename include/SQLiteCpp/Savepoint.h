@@ -15,6 +15,9 @@
 #include <SQLiteCpp/SQLiteCppExport.h>
 #include <SQLiteCpp/Exception.h>
 
+#include <string>
+#include <string_view>
+
 namespace SQLite
 {
 
@@ -61,12 +64,12 @@ public:
      * @brief Begins the SQLite savepoint
      *
      * @param[in] aDatabase the SQLite Database Connection
-     * @param[in] aName the name of the Savepoint
+     * @param[in] aName the name of the Savepoint; its storage need not outlive this constructor
      *
      * Exception is thrown in case of error, then the Savepoint is NOT
      * initiated.
      */
-    Savepoint(Database& aDatabase, const std::string& aName);
+    Savepoint(Database& aDatabase, std::string_view aName);
 
     // Savepoint is non-copyable
     Savepoint(const Savepoint&) = delete;

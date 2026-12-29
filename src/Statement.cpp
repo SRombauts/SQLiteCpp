@@ -20,6 +20,7 @@
 #include <sqlite3.h>
 #include <cstring>
 #include <memory>
+#include <utility>
 
 // check for if SQLite3 version >= 3.14.0
 #if SQLITE_VERSION_NUMBER < 3014000
@@ -41,17 +42,12 @@ static_assert(PREPARE_NO_VTAB == SQLITE_PREPARE_NO_VTAB, "SQLite::PREPARE_NO_VTA
 static_assert(PREPARE_DONT_LOG == SQLITE_PREPARE_DONT_LOG, "SQLite::PREPARE_DONT_LOG must match SQLite");
 #endif
 
-Statement::Statement(const Database& aDatabase, const char* apQuery, unsigned int aPrepFlags) :
-    mQuery(apQuery),
+Statement::Statement(const Database& aDatabase, std::string aQuery, unsigned int aPrepFlags) :
+    mQuery(std::move(aQuery)),
     mpSQLite(aDatabase.getHandle()),
     mpPreparedStatement(prepareStatement(aPrepFlags)) // prepare the SQL query (needs Database friendship)
 {
     mColumnCount = sqlite3_column_count(mpPreparedStatement.get());
-}
-
-Statement::Statement(const Database& aDatabase, const std::string& aQuery, unsigned int aPrepFlags) :
-    Statement(aDatabase, SqlString::checkedCString(aQuery), aPrepFlags)
-{
 }
 
 Statement::Statement(Statement&& aStatement) noexcept :
@@ -462,7 +458,7 @@ Statement::TStatementPtr Statement::prepareStatement(unsigned int aPrepFlags)
 {
     sqlite3_stmt* statement;
     const char* pTail = nullptr;
-    const int ret = sqlite3_prepare_v3(mpSQLite, mQuery.c_str(), static_cast<int>(mQuery.size()),
+    const int ret = sqlite3_prepare_v3(mpSQLite, SqlString::checkedCString(mQuery), static_cast<int>(mQuery.size()),
                                        aPrepFlags, &statement, &pTail);
     if (SQLITE_OK != ret)
     {

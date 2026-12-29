@@ -67,31 +67,19 @@ public:
      * @brief Prepare a single SQL statement. Only ASCII whitespace may follow the terminating semicolon.
      *
      * @param[in] aDatabase the SQLite Database Connection
-     * @param[in] apQuery   an UTF-8 encoded query string
-     * @param[in] aPrepFlags SQLite preparation flags, combined with bitwise OR (0 uses SQLite's defaults)
-     *
-     * @throw SQLite::Exception if preparation fails or unexpected text follows the statement.
-     * @warning Preparing the first statement may have side effects (e.g. PRAGMA), even if trailing SQL is rejected.
-     * @see Database::exec() for multiple statements without bound parameters.
-     * @see Transaction for executing separate bound statements atomically.
-     */
-    Statement(const Database& aDatabase, const char* apQuery, unsigned int aPrepFlags = 0);
-
-    /**
-     * @brief Prepare a single SQL statement. Only ASCII whitespace may follow the terminating semicolon.
-     *
-     * @param[in] aDatabase the SQLite Database Connection
-     * @param[in] aQuery    an UTF-8 encoded query string
+     * @param[in] aQuery    UTF-8 encoded query string (C-string arguments must be non-null)
      * @param[in] aPrepFlags SQLite preparation flags, combined with bitwise OR (0 uses SQLite's defaults)
      *
      * @throw SQLite::Exception if preparation fails, unexpected text follows the statement,
      *        or aQuery contains a NUL byte.
      * @note NUL bytes anywhere within the string are rejected before preparing the statement.
+     *       The query is stored in this Statement; use std::move() to transfer ownership of a string.
+     *       Construct a std::string explicitly from a bounded std::string_view.
      * @warning Preparing the first statement may have side effects (e.g. PRAGMA), even if trailing SQL is rejected.
      * @see Database::exec() for multiple statements without bound parameters.
      * @see Transaction for executing separate bound statements atomically.
      */
-    Statement(const Database& aDatabase, const std::string& aQuery, unsigned int aPrepFlags = 0);
+    Statement(const Database& aDatabase, std::string aQuery, unsigned int aPrepFlags = 0);
 
     // Statement is non-copyable
     Statement(const Statement&) = delete;
@@ -749,7 +737,8 @@ public:
 
     ////////////////////////////////////////////////////////////////////////////
 
-    /// Return the UTF-8 SQL Query.
+    /// Return the original UTF-8 SQL query, including trailing whitespace.
+    /// The reference refers to this Statement's owned storage.
     const std::string& getQuery() const
     {
         return mQuery;

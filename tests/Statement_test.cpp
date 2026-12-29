@@ -15,6 +15,8 @@
 #include <cstddef>     // for std::nullptr_t
 #include <cstdint>     // for int64_t
 #include <iterator>    // for std::iterator_traits, std::input_iterator_tag
+#include <string>
+#include <string_view>
 #include <type_traits> // for std::is_same, std::void_t
 #include <utility>     // for std::declval, std::move
 #include <sqlite3.h>   // for SQLITE_DONE
@@ -115,6 +117,36 @@ TEST(Statement, prepareFlags)
     EXPECT_NE(0, SQLite::Statement(db, sql).getColumnCount());
     EXPECT_THROW(SQLite::Statement(db, sql, SQLite::PREPARE_NO_VTAB), SQLite::Exception);
     EXPECT_THROW(SQLite::Statement(db, "invalid SQL", SQLite::PREPARE_DONT_LOG), SQLite::Exception);
+}
+
+TEST(Statement, ownedQuery)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    const std::string sql = "SELECT 123456789; \t\n";
+    std::string input = sql;
+    SQLite::Statement copied(db, input);
+    input.clear();
+    EXPECT_EQ(sql, copied.getQuery());
+
+    input = sql;
+    SQLite::Statement moved(db, std::move(input));
+    EXPECT_EQ(sql, moved.getQuery());
+    ASSERT_TRUE(moved.executeStep());
+    EXPECT_EQ(123456789, moved.getColumn(0).getInt());
+
+    // Retain the supplied text even when SQLite does not produce a prepared statement.
+    for (const char* text : {"", "  ", "-- comment", "/* comment */"})
+    {
+        const SQLite::Statement query(db, text);
+        EXPECT_EQ(text, query.getQuery());
+    }
+
+    // A non-terminated slice can be explicitly materialized as an owning string.
+    const std::string padded = sql + "not part of the query";
+    const std::string_view slice(padded.data(), sql.size());
+    SQLite::Statement bounded(db, std::string(slice));
+    EXPECT_EQ(sql, bounded.getQuery());
+    EXPECT_EQ(123456789, db.execAndGet(std::string(slice)).getInt());
 }
 
 TEST(Statement, rejectTrailingSql)

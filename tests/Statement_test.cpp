@@ -102,6 +102,21 @@ TEST(Statement, invalid)
     EXPECT_THROW(query.exec(), SQLite::Exception); // exec() shall throw as it does not expect a result
 }
 
+TEST(Statement, prepareFlags)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    SQLite::Statement query(db, "SELECT ?", SQLite::PREPARE_PERSISTENT | SQLite::PREPARE_NO_VTAB);
+    query.bind(1, 42);
+    ASSERT_TRUE(query.executeStep());
+    EXPECT_EQ(42, query.getColumn(0).getInt());
+
+    // A table-valued PRAGMA is a virtual table, independently of optional SQLite extensions.
+    const std::string sql = "SELECT * FROM pragma_table_info('sqlite_master')";
+    EXPECT_NE(0, SQLite::Statement(db, sql).getColumnCount());
+    EXPECT_THROW(SQLite::Statement(db, sql, SQLite::PREPARE_NO_VTAB), SQLite::Exception);
+    EXPECT_THROW(SQLite::Statement(db, "invalid SQL", SQLite::PREPARE_DONT_LOG), SQLite::Exception);
+}
+
 TEST(Statement, rejectTrailingSql)
 {
     SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);

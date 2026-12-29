@@ -35,16 +35,22 @@
 namespace SQLite
 {
 
-Statement::Statement(const Database& aDatabase, const char* apQuery) :
+static_assert(PREPARE_PERSISTENT == SQLITE_PREPARE_PERSISTENT, "SQLite::PREPARE_PERSISTENT must match SQLite");
+static_assert(PREPARE_NO_VTAB == SQLITE_PREPARE_NO_VTAB, "SQLite::PREPARE_NO_VTAB must match SQLite");
+#ifdef SQLITE_PREPARE_DONT_LOG
+static_assert(PREPARE_DONT_LOG == SQLITE_PREPARE_DONT_LOG, "SQLite::PREPARE_DONT_LOG must match SQLite");
+#endif
+
+Statement::Statement(const Database& aDatabase, const char* apQuery, unsigned int aPrepFlags) :
     mQuery(apQuery),
     mpSQLite(aDatabase.getHandle()),
-    mpPreparedStatement(prepareStatement()) // prepare the SQL query (needs Database friendship)
+    mpPreparedStatement(prepareStatement(aPrepFlags)) // prepare the SQL query (needs Database friendship)
 {
     mColumnCount = sqlite3_column_count(mpPreparedStatement.get());
 }
 
-Statement::Statement(const Database& aDatabase, const std::string& aQuery) :
-    Statement(aDatabase, SqlString::checkedCString(aQuery))
+Statement::Statement(const Database& aDatabase, const std::string& aQuery, unsigned int aPrepFlags) :
+    Statement(aDatabase, SqlString::checkedCString(aQuery), aPrepFlags)
 {
 }
 
@@ -452,11 +458,12 @@ Statement::RowIterator Statement::end()
 
 
 // Prepare SQLite statement object and return shared pointer to this object
-Statement::TStatementPtr Statement::prepareStatement()
+Statement::TStatementPtr Statement::prepareStatement(unsigned int aPrepFlags)
 {
     sqlite3_stmt* statement;
     const char* pTail = nullptr;
-    const int ret = sqlite3_prepare_v2(mpSQLite, mQuery.c_str(), static_cast<int>(mQuery.size()), &statement, &pTail);
+    const int ret = sqlite3_prepare_v3(mpSQLite, mQuery.c_str(), static_cast<int>(mQuery.size()),
+                                       aPrepFlags, &statement, &pTail);
     if (SQLITE_OK != ret)
     {
         throw SQLite::Exception(mpSQLite, ret);

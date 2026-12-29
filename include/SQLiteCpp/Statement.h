@@ -36,6 +36,13 @@ class Column;
 
 SQLITECPP_API extern const int OK; ///< SQLITE_OK
 
+/// Hint that the prepared statement will be retained and reused.
+inline constexpr unsigned int PREPARE_PERSISTENT = 0x01; ///< SQLITE_PREPARE_PERSISTENT
+/// Reject SQL that uses virtual tables.
+inline constexpr unsigned int PREPARE_NO_VTAB    = 0x04; ///< SQLITE_PREPARE_NO_VTAB
+/// Suppress SQL compilation errors in the SQLite log (requires SQLite 3.48.0 or newer; ignored on older versions).
+inline constexpr unsigned int PREPARE_DONT_LOG   = 0x10; ///< SQLITE_PREPARE_DONT_LOG
+
 /**
  * @brief RAII encapsulation of a prepared SQLite Statement.
  *
@@ -61,19 +68,21 @@ public:
      *
      * @param[in] aDatabase the SQLite Database Connection
      * @param[in] apQuery   an UTF-8 encoded query string
+     * @param[in] aPrepFlags SQLite preparation flags, combined with bitwise OR (0 uses SQLite's defaults)
      *
      * @throw SQLite::Exception if preparation fails or unexpected text follows the statement.
      * @warning Preparing the first statement may have side effects (e.g. PRAGMA), even if trailing SQL is rejected.
      * @see Database::exec() for multiple statements without bound parameters.
      * @see Transaction for executing separate bound statements atomically.
      */
-    Statement(const Database& aDatabase, const char* apQuery);
+    Statement(const Database& aDatabase, const char* apQuery, unsigned int aPrepFlags = 0);
 
     /**
      * @brief Prepare a single SQL statement. Only ASCII whitespace may follow the terminating semicolon.
      *
      * @param[in] aDatabase the SQLite Database Connection
      * @param[in] aQuery    an UTF-8 encoded query string
+     * @param[in] aPrepFlags SQLite preparation flags, combined with bitwise OR (0 uses SQLite's defaults)
      *
      * @throw SQLite::Exception if preparation fails, unexpected text follows the statement,
      *        or aQuery contains a NUL byte.
@@ -82,7 +91,7 @@ public:
      * @see Database::exec() for multiple statements without bound parameters.
      * @see Transaction for executing separate bound statements atomically.
      */
-    Statement(const Database& aDatabase, const std::string& aQuery);
+    Statement(const Database& aDatabase, const std::string& aQuery, unsigned int aPrepFlags = 0);
 
     // Statement is non-copyable
     Statement(const Statement&) = delete;
@@ -887,9 +896,10 @@ private:
     /**
      * @brief Prepare statement object.
      * 
+     * @param[in] aPrepFlags SQLite preparation flags
      * @return Shared pointer to prepared statement object
      */
-    TStatementPtr prepareStatement();
+    TStatementPtr prepareStatement(unsigned int aPrepFlags);
 
     /**
      * @brief Return a prepared statement object.

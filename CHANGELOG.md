@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clarify supported release lines and their minimum requirements in the README (#625)
 - Rename CMake library files to lowercase to match Meson (#629)
 - Avoid temporary string allocations in cached column name lookups (#646)
+- Take SQL strings by value in `Statement` and `execAndGet()`, and support preparation flags (ABI change) (#658)
 
 ### Removed
 

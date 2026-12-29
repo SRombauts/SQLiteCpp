@@ -149,6 +149,29 @@ TEST(Statement, ownedQuery)
     EXPECT_EQ(123456789, db.execAndGet(std::string(slice)).getInt());
 }
 
+TEST(Statement, enforceSqlLengthLimit)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    db.exec("PRAGMA foreign_keys=OFF");
+    const int originalLimit = sqlite3_limit(db.getHandle(), SQLITE_LIMIT_SQL_LENGTH, 100);
+
+    // A SQL string exactly at the limit is valid, including trailing whitespace.
+    std::string sql = "SELECT 1;";
+    sql.resize(100, ' ');
+    EXPECT_EQ(1, db.execAndGet(sql).getInt());
+
+    // A terminator passed to prepare_v3 would otherwise allow SQLite to accept a short
+    // statement followed by enough whitespace to exceed the limit.
+    sql = "PRAGMA foreign_keys=ON;";
+    sql.resize(101, ' ');
+    EXPECT_THROW(SQLite::Statement query(db, sql), SQLite::Exception);
+    EXPECT_EQ(SQLITE_TOOBIG, db.getErrorCode());
+    EXPECT_EQ(nullptr, sqlite3_next_stmt(db.getHandle(), nullptr));
+
+    sqlite3_limit(db.getHandle(), SQLITE_LIMIT_SQL_LENGTH, originalLimit);
+    EXPECT_EQ(0, db.execAndGet("PRAGMA foreign_keys").getInt());
+}
+
 TEST(Statement, rejectTrailingSql)
 {
     SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);

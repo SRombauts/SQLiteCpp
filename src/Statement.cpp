@@ -18,6 +18,7 @@
 #include "SqlString.h"
 
 #include <sqlite3.h>
+#include <climits>
 #include <cstring>
 #include <memory>
 #include <utility>
@@ -456,10 +457,19 @@ Statement::RowIterator Statement::end()
 // Prepare SQLite statement object and return shared pointer to this object
 Statement::TStatementPtr Statement::prepareStatement(unsigned int aPrepFlags)
 {
+    if (mQuery.size() >= static_cast<size_t>(INT_MAX))
+    {
+        throw SQLite::Exception("SQL string is too long.", SQLITE_TOOBIG);
+    }
+    const char* pQuery = SqlString::checkedCString(mQuery);
+    const int queryLength = static_cast<int>(mQuery.size());
+    // Include the known terminator to avoid SQLite copying the SQL before parsing.
+    // For oversized SQL, omit it so SQLite rejects the whole input before parsing any prefix.
+    const int prepareLength = queryLength <= sqlite3_limit(mpSQLite, SQLITE_LIMIT_SQL_LENGTH, -1) ?
+                              queryLength + 1 : queryLength;
     sqlite3_stmt* statement;
     const char* pTail = nullptr;
-    const int ret = sqlite3_prepare_v3(mpSQLite, SqlString::checkedCString(mQuery), static_cast<int>(mQuery.size()),
-                                       aPrepFlags, &statement, &pTail);
+    const int ret = sqlite3_prepare_v3(mpSQLite, pQuery, prepareLength, aPrepFlags, &statement, &pTail);
     if (SQLITE_OK != ret)
     {
         throw SQLite::Exception(mpSQLite, ret);

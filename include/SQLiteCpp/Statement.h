@@ -71,7 +71,7 @@ public:
      * @param[in] aPrepFlags SQLite preparation flags, combined with bitwise OR (0 uses SQLite's defaults)
      *
      * @throw SQLite::Exception if preparation fails, unexpected text follows the statement,
-     *        or aQuery contains a NUL byte.
+     *        aQuery contains a NUL byte, or the SQL is too long.
      * @note NUL bytes anywhere within the string are rejected before preparing the statement.
      *       The query is stored in this Statement; use std::move() to transfer ownership of a string.
      *       Construct a std::string explicitly from a bounded std::string_view.

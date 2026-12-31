@@ -26,7 +26,6 @@ description: Builds SQLiteCpp with Meson. Use when configuring Meson builds, tes
 - `SQLITE_ENABLE_ASSERT_HANDLER`: enable assert handler.
 - `SQLITE_HAS_CODEC`: enable codec API (requires SQLCipher).
 - `SQLITE_USE_LEGACY_STRUCT`: legacy `sqlite3_value` struct.
-- `SQLITECPP_DISABLE_STD_FILESYSTEM`: disable std::filesystem.
 - `SQLITECPP_DISABLE_SQLITE3_EXPANDED_SQL`: disable sqlite3_expanded_sql.
 - `SQLITE_OMIT_LOAD_EXTENSION`: omit load extension.
 

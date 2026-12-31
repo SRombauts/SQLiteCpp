@@ -9,11 +9,9 @@ description: SQLiteCpp and sqlite3 feature flags for CMake and Meson builds.
 - `SQLITECPP_INTERNAL_SQLITE` (ON): build bundled sqlite3.
 - `SQLITECPP_USE_ASAN` (OFF): address sanitizer.
 - `SQLITECPP_USE_GCOV` (OFF): coverage.
-- `SQLITECPP_DISABLE_STD_FILESYSTEM` (OFF): disable std::filesystem.
 - `SQLITECPP_DISABLE_EXPANDED_SQL` (OFF): disable sqlite3_expanded_sql.
 
 ## Core SQLiteCpp options (Meson)
-- `SQLITECPP_DISABLE_STD_FILESYSTEM` (OFF): disable std::filesystem.
 - `SQLITECPP_DISABLE_SQLITE3_EXPANDED_SQL` (OFF): disable sqlite3_expanded_sql.
 
 ## SQLite feature flags (CMake and Meson)

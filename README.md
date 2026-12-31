@@ -92,6 +92,11 @@ The continuous integration builds and tests on:
 The build matrices cover GCC, Clang, AppleClang, MinGW, and MSVC. The library requires C++17,
 and the CMake compatibility workflow also exercises C++20.
 
+The `std::filesystem::path` constructor is enabled automatically based on the target and header availability.
+The `SQLITECPP_DISABLE_STD_FILESYSTEM` option has been removed in 4.x. Older or customized standard libraries
+may still require additional linker flags (e.g. `-lstdc++fs` with GCC 8) or fail to provide usable filesystem
+support even when the header exists. Use a supported toolchain or SQLiteCpp 3.x in the latter case.
+
 ### Dependencies
 
 - CMake 3.16 or newer when using the CMake build

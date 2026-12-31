@@ -14,50 +14,18 @@
 #include <SQLiteCpp/Column.h>
 #include <SQLiteCpp/Exception.h>
 
-// Detect filesystem availability for the target platform.
-#ifndef SQLITECPP_HAVE_STD_EXPERIMENTAL_FILESYSTEM
-    #if defined(__MINGW32__) || defined(__MINGW64__)
-        #if __GNUC__ > 8 // MinGW requires GCC version > 8 for std::filesystem
-            #define SQLITECPP_HAVE_STD_FILESYSTEM
-        #endif
-    #elif defined(__MAC_OS_X_VERSION_MIN_REQUIRED) && __MAC_OS_X_VERSION_MIN_REQUIRED < 101500
-        // macOS clang won't let us touch std::filesystem if we're targetting earlier than 10.15
-    #elif defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && defined(__IPHONE_13_0) && \
-__IPHONE_OS_VERSION_MIN_REQUIRED < __IPHONE_13_0
-        // build for iOS clang won't let us touch std::filesystem if we're targetting earlier than iOS 13
-    #else
-        #define SQLITECPP_HAVE_STD_FILESYSTEM
-    #endif
-
-// disable the support if the required header is not available
-#ifdef __has_include
-    #if !__has_include(<filesystem>)
-        #undef SQLITECPP_HAVE_STD_FILESYSTEM
-    #endif
-    #if !__has_include(<experimental/filesystem>)
-        #undef SQLITECPP_HAVE_STD_EXPERIMENTAL_FILESYSTEM
-    #endif
+// Exclude targets where <filesystem> may be present but unusable.
+#if (defined(__MINGW32__) || defined(__MINGW64__)) && __GNUC__ <= 8
+    // MinGW requires GCC 9 or later.
+#elif defined(__MAC_OS_X_VERSION_MIN_REQUIRED) && __MAC_OS_X_VERSION_MIN_REQUIRED < 101500
+    // std::filesystem requires macOS 10.15 or later.
+#elif defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && defined(__IPHONE_13_0) && \
+      __IPHONE_OS_VERSION_MIN_REQUIRED < __IPHONE_13_0
+    // std::filesystem requires iOS 13 or later.
+#elif __has_include(<filesystem>)
+    #define SQLITECPP_HAVE_STD_FILESYSTEM
+    #include <filesystem>
 #endif
-
-// Allow callers to disable std::filesystem support.
-#ifdef SQLITECPP_DISABLE_STD_FILESYSTEM
-    #undef SQLITECPP_HAVE_STD_FILESYSTEM
-    #undef SQLITECPP_HAVE_STD_EXPERIMENTAL_FILESYSTEM
-#endif
-
-#ifdef SQLITECPP_HAVE_STD_FILESYSTEM
-#include  <filesystem>
-#endif // SQLITECPP_HAVE_STD_FILESYSTEM
-
-#else // SQLITECPP_HAVE_STD_EXPERIMENTAL_FILESYSTEM
-
-#define SQLITECPP_HAVE_STD_FILESYSTEM
-#include  <experimental/filesystem>
-namespace std {
-namespace filesystem = experimental::filesystem;
-}
-
-#endif // SQLITECPP_HAVE_STD_EXPERIMENTAL_FILESYSTEM
 
 #include <cstddef>
 #include <cstdint>

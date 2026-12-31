@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
+#include <string>
 #include <type_traits>
 
 #ifdef SQLITECPP_ENABLE_ASSERT_HANDLER
@@ -177,10 +178,56 @@ TEST(Database, nullFilename)
 {
     // A null filename must not invoke UB in the std::string member; SQLite treats a
     // null/empty filename as a private, temporary on-disk database.
-    SQLite::Database db(static_cast<const char*>(nullptr), SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    SQLite::Database db(nullptr, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
     EXPECT_STREQ("", db.getFilename().c_str());
     EXPECT_EQ(0, db.exec("CREATE TABLE test (id INTEGER PRIMARY KEY, value TEXT)"));
     EXPECT_TRUE(db.tableExists("test"));
+}
+
+TEST(Database, filenameOwnership)
+{
+    char filename[] = ":memory:";
+    SQLite::Database fromPointer(filename);
+    filename[0] = 'x';
+    EXPECT_EQ(":memory:", fromPointer.getFilename());
+
+    std::string name = ":memory:";
+    SQLite::Database fromString(name);
+    name.clear();
+    EXPECT_EQ(":memory:", fromString.getFilename());
+
+    SQLite::Database fromTemporary(std::string(":memory:"));
+    EXPECT_EQ(":memory:", fromTemporary.getFilename());
+
+    SQLite::Database fromEmptyString(std::string{}, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    EXPECT_TRUE(fromEmptyString.getFilename().empty());
+    EXPECT_EQ(0, fromEmptyString.exec("CREATE TABLE test (id INTEGER)"));
+}
+
+TEST(Database, constructorVfs)
+{
+    const sqlite3_vfs* pVfs = sqlite3_vfs_find(nullptr);
+    ASSERT_NE(nullptr, pVfs);
+    const std::string vfs(pVfs->zName);
+    const char* pMissingVfs = "SQLiteCpp_nonexistent_test_vfs";
+    ASSERT_EQ(nullptr, sqlite3_vfs_find(pMissingVfs));
+
+    // The pointer overload uses nullptr for the default VFS; the string and path
+    // overloads use an empty string. An explicit name must be passed to SQLite.
+    const std::string filename = ":memory:";
+    EXPECT_NO_THROW(SQLite::Database db(":memory:", SQLite::OPEN_READWRITE, 0, nullptr));
+    EXPECT_NO_THROW(SQLite::Database db(":memory:", SQLite::OPEN_READWRITE, 0, pVfs->zName));
+    EXPECT_THROW(SQLite::Database db(":memory:", SQLite::OPEN_READWRITE, 0, pMissingVfs), SQLite::Exception);
+    EXPECT_NO_THROW(SQLite::Database db(filename, SQLite::OPEN_READWRITE, 0, std::string{}));
+    EXPECT_NO_THROW(SQLite::Database db(filename, SQLite::OPEN_READWRITE, 0, vfs));
+    EXPECT_THROW(SQLite::Database db(filename, SQLite::OPEN_READWRITE, 0, std::string(pMissingVfs)), SQLite::Exception);
+
+#ifdef SQLITECPP_HAVE_STD_FILESYSTEM
+    const auto path = std::filesystem::u8path(filename);
+    EXPECT_NO_THROW(SQLite::Database db(path, SQLite::OPEN_READWRITE, 0, std::string{}));
+    EXPECT_NO_THROW(SQLite::Database db(path, SQLite::OPEN_READWRITE, 0, vfs));
+    EXPECT_THROW(SQLite::Database db(path, SQLite::OPEN_READWRITE, 0, std::string(pMissingVfs)), SQLite::Exception);
+#endif
 }
 
 TEST(Database, backup)
@@ -737,16 +784,33 @@ TEST(Database, sqliteHeaderUtf8Filename)
 
     const Utf8FileGuard guard{pVfs, filename.c_str()};
 
-    SQLite::Database db(filename, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
-    db.exec("CREATE TABLE test (id INTEGER PRIMARY KEY, value TEXT)");
-    db.exec("PRAGMA main.user_version = 12345");
+    {
+        SQLite::Database db(filename, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+        EXPECT_EQ(filename, db.getFilename());
+        db.exec("CREATE TABLE test (id INTEGER PRIMARY KEY, value TEXT)");
+        db.exec("PRAGMA main.user_version = 12345");
 
-    EXPECT_NO_THROW(EXPECT_TRUE(SQLite::Database::hasSQLiteHeader(filename)));
-    EXPECT_NO_THROW({
-        const SQLite::Header h = db.getHeaderInfo();
-        EXPECT_STREQ("SQLite format 3", reinterpret_cast<const char*>(h.headerStr));
-        EXPECT_EQ(12345u, h.userVersion);
-    });
+        EXPECT_NO_THROW(EXPECT_TRUE(SQLite::Database::hasSQLiteHeader(filename)));
+        EXPECT_NO_THROW({
+            const SQLite::Header h = db.getHeaderInfo();
+            EXPECT_STREQ("SQLite format 3", reinterpret_cast<const char*>(h.headerStr));
+            EXPECT_EQ(12345u, h.userVersion);
+        });
+    }
+
+    // Reopen the same UTF-8 file using the pointer and filesystem path overloads.
+    {
+        SQLite::Database db(filename.c_str(), SQLite::OPEN_READONLY, 0, pVfs->zName);
+        EXPECT_EQ(filename, db.getFilename());
+        EXPECT_EQ(12345, db.execAndGet("PRAGMA main.user_version").getInt());
+    }
+#ifdef SQLITECPP_HAVE_STD_FILESYSTEM
+    {
+        SQLite::Database db(std::filesystem::u8path(filename), SQLite::OPEN_READONLY, 0, std::string(pVfs->zName));
+        EXPECT_EQ(filename, db.getFilename());
+        EXPECT_EQ(12345, db.execAndGet("PRAGMA main.user_version").getInt());
+    }
+#endif
 }
 
 TEST(Database, hasSQLiteHeader)

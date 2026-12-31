@@ -51,6 +51,11 @@ tests, and CI changes, even when the same task prompts both kinds of work.
 7. **Tests required**: New functionality must have tests in tests/
 8. **Portability**: Code must work on Windows, Linux, and macOS
 9. **Const correctness**: Use `const` for methods that don't modify object state, `const&` for read-only parameters
+10. **Include what you use**: Every header and source, including tests and examples, must directly include the
+    declarations it uses and omit unused includes. Prefer forward declarations where a complete type is not
+    needed. Preserve intentional umbrella exports and existing return type completeness.
+    When a by-value return type is forward-declared, callers using the result must include its definition
+    (e.g. `Column.h` for `Statement::getColumn()`).
 
 ## Test Coverage
 Use coverage to identify untested behavior and decide whether a test would add confidence.

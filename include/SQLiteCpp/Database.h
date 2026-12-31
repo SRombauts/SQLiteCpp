@@ -370,28 +370,7 @@ public:
      *
      * @see also Statement class for handling queries with multiple results
      *
-     * @param[in] apQuery  an UTF-8 encoded SQL query
-     *
-     * @return a temporary Column object with the first column of result.
-     *
-     * @throw SQLite::Exception on error or if anything except ASCII whitespace follows the terminating semicolon.
-     */
-    Column execAndGet(const char* apQuery);
-
-    /**
-     * @brief Execute one step of a single SQL statement and fetch the first column of the result.
-     *
-     *  This is a shortcut to execute a simple statement with a single result.
-     * This should be used only for non reusable queries (else you should use a Statement with bind()).
-     * This should be used only for queries with expected results (else an exception is fired).
-     *
-     * @warning WARNING: Be very careful with this dangerous method: you have to
-     *          make a COPY OF THE result, else it will be destroy before the next line
-     *          (when the underlying temporary Statement and Column objects are destroyed)
-     *
-     * @see also Statement class for handling queries with multiple results
-     *
-     * @param[in] aQuery  an UTF-8 encoded SQL query
+     * @param[in] aQuery  UTF-8 encoded SQL query (C-string arguments must be non-null)
      *
      * @return a temporary Column object with the first column of result.
      *
@@ -399,7 +378,7 @@ public:
      *        or if aQuery contains a NUL byte.
      * @note NUL bytes anywhere within the string are rejected before preparing the statement.
      */
-    Column execAndGet(const std::string& aQuery);
+    Column execAndGet(std::string aQuery);
 
     /**
      * @brief Shortcut to test if a table exists.

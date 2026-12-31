@@ -18,8 +18,10 @@
 #include "SqlString.h"
 
 #include <sqlite3.h>
+#include <climits>
 #include <cstring>
 #include <memory>
+#include <utility>
 
 // check for if SQLite3 version >= 3.14.0
 #if SQLITE_VERSION_NUMBER < 3014000
@@ -35,17 +37,18 @@
 namespace SQLite
 {
 
-Statement::Statement(const Database& aDatabase, const char* apQuery) :
-    mQuery(apQuery),
+static_assert(PREPARE_PERSISTENT == SQLITE_PREPARE_PERSISTENT, "SQLite::PREPARE_PERSISTENT must match SQLite");
+static_assert(PREPARE_NO_VTAB == SQLITE_PREPARE_NO_VTAB, "SQLite::PREPARE_NO_VTAB must match SQLite");
+#ifdef SQLITE_PREPARE_DONT_LOG
+static_assert(PREPARE_DONT_LOG == SQLITE_PREPARE_DONT_LOG, "SQLite::PREPARE_DONT_LOG must match SQLite");
+#endif
+
+Statement::Statement(const Database& aDatabase, std::string aQuery, unsigned int aPrepFlags) :
+    mQuery(std::move(aQuery)),
     mpSQLite(aDatabase.getHandle()),
-    mpPreparedStatement(prepareStatement()) // prepare the SQL query (needs Database friendship)
+    mpPreparedStatement(prepareStatement(aPrepFlags)) // prepare the SQL query (needs Database friendship)
 {
     mColumnCount = sqlite3_column_count(mpPreparedStatement.get());
-}
-
-Statement::Statement(const Database& aDatabase, const std::string& aQuery) :
-    Statement(aDatabase, SqlString::checkedCString(aQuery))
-{
 }
 
 Statement::Statement(Statement&& aStatement) noexcept :
@@ -452,11 +455,21 @@ Statement::RowIterator Statement::end()
 
 
 // Prepare SQLite statement object and return shared pointer to this object
-Statement::TStatementPtr Statement::prepareStatement()
+Statement::TStatementPtr Statement::prepareStatement(unsigned int aPrepFlags)
 {
+    if (mQuery.size() >= static_cast<size_t>(INT_MAX))
+    {
+        throw SQLite::Exception("SQL string is too long.", SQLITE_TOOBIG);
+    }
+    const char* pQuery = SqlString::checkedCString(mQuery);
+    const int queryLength = static_cast<int>(mQuery.size());
+    // Include the known terminator to avoid SQLite copying the SQL before parsing.
+    // For oversized SQL, omit it so SQLite rejects the whole input before parsing any prefix.
+    const int prepareLength = queryLength <= sqlite3_limit(mpSQLite, SQLITE_LIMIT_SQL_LENGTH, -1) ?
+                              queryLength + 1 : queryLength;
     sqlite3_stmt* statement;
     const char* pTail = nullptr;
-    const int ret = sqlite3_prepare_v2(mpSQLite, mQuery.c_str(), static_cast<int>(mQuery.size()), &statement, &pTail);
+    const int ret = sqlite3_prepare_v3(mpSQLite, pQuery, prepareLength, aPrepFlags, &statement, &pTail);
     if (SQLITE_OK != ret)
     {
         throw SQLite::Exception(mpSQLite, ret);

@@ -25,6 +25,7 @@
 #include <climits>
 #include <optional>
 #include <string.h>
+#include <utility>
 
 #ifdef _WIN32
 #include <cstdio>
@@ -151,16 +152,11 @@ int Database::tryExec(const std::string& aQueries) noexcept
 // (when the underlying temporary Statement and Column objects are destroyed)
 // this is an issue only for pointer type result (ie. char* and blob)
 // (use the Column copy-constructor)
-Column Database::execAndGet(const char* apQuery)
+Column Database::execAndGet(std::string aQuery)
 {
-    Statement query(*this, apQuery);
+    Statement query(*this, std::move(aQuery));
     (void)query.executeStep(); // Can return false if no result, which will throw next line in getColumn()
     return query.getColumn(0);
-}
-
-Column Database::execAndGet(const std::string& aQuery)
-{
-    return execAndGet(SqlString::checkedCString(aQuery));
 }
 
 // Shortcut to test if a table exists.

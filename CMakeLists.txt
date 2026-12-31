@@ -366,13 +366,6 @@ else ()
     target_link_libraries(SQLiteCpp PUBLIC SQLite::SQLite3)
 endif ()
 
-## disable the optional support for std::filesystem (C++17)
-option(SQLITECPP_DISABLE_STD_FILESYSTEM "Disable the use of std::filesystem in SQLiteCpp." OFF)
-if (SQLITECPP_DISABLE_STD_FILESYSTEM)
-    message (STATUS "Disabling std::filesystem support")
-    target_compile_definitions(SQLiteCpp PUBLIC SQLITECPP_DISABLE_STD_FILESYSTEM)
-endif (SQLITECPP_DISABLE_STD_FILESYSTEM)
-
 ## disable the optional support for sqlite3_expanded_sql (from sqlite3 3.14.0)
 option(SQLITECPP_DISABLE_EXPANDED_SQL "Disable the use of sqlite3_expanded_sql in SQLiteCpp." OFF)
 if (SQLITECPP_DISABLE_EXPANDED_SQL)

@@ -17,9 +17,7 @@
 
 #include <gtest/gtest.h>
 
-#ifdef SQLITECPP_HAVE_STD_EXPERIMENTAL_FILESYSTEM
-#include <experimental/filesystem>
-#elif defined(SQLITECPP_HAVE_STD_FILESYSTEM)
+#ifdef SQLITECPP_HAVE_STD_FILESYSTEM
 #include <filesystem>
 #endif
 

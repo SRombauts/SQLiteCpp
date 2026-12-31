@@ -12,6 +12,7 @@
 
 #include <SQLiteCpp/Assertion.h>
 #include <SQLiteCpp/Backup.h>
+#include <SQLiteCpp/Column.h>
 #include <SQLiteCpp/Exception.h>
 #include <SQLiteCpp/Statement.h>
 
@@ -23,7 +24,10 @@
     #error "SQLiteCpp 4.0 requires SQLite 3.38.0 or newer"
 #endif
 #include <climits>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <string>
 #include <string.h>
 #include <utility>
 
@@ -34,6 +38,7 @@
 #include <windows.h>
 #else
 #include <fstream>
+#include <ios>
 #endif
 
 #ifndef SQLITE_DETERMINISTIC
@@ -169,7 +174,7 @@ bool Database::tableExists(const char* apTableName) const
 }
 
 // Get the rowid of the most recent successful INSERT into the database from the current connection.
-int64_t Database::getLastInsertRowid() const noexcept
+std::int64_t Database::getLastInsertRowid() const noexcept
 {
     return sqlite3_last_insert_rowid(getHandle());
 }

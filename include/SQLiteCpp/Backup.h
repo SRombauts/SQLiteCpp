@@ -12,7 +12,6 @@
 #pragma once
 
 #include <SQLiteCpp/SQLiteCppExport.h>
-#include <SQLiteCpp/Database.h>
 
 #include <string>
 #include <memory>
@@ -22,6 +21,8 @@ struct sqlite3_backup;
 
 namespace SQLite
 {
+
+class Database;
 
 /**
  * @brief RAII encapsulation of a SQLite Database Backup process.

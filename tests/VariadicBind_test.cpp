@@ -12,14 +12,19 @@
  */
 
 #include <SQLiteCpp/Database.h>
+#include <SQLiteCpp/Column.h>
+#include <SQLiteCpp/Exception.h>
 #include <SQLiteCpp/Statement.h>
 #include <SQLiteCpp/VariadicBind.h>
 
 #include <gtest/gtest.h>
 
-#include <cstdio>
+#include <cstddef>
 #include <string>
 #include <string_view>
+#include <tuple>
+#include <utility>
+#include <vector>
 
 TEST(VariadicBind, invalid)
 {

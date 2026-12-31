@@ -10,9 +10,15 @@
  */
 #include <SQLiteCpp/Column.h>
 
+#include <SQLiteCpp/Exception.h>
+#include <SQLiteCpp/Statement.h>
+
 #include <sqlite3.h>
 
-#include <iostream>
+#include <ostream>
+#include <stdint.h>
+#include <string>
+#include <string_view>
 
 namespace SQLite
 {

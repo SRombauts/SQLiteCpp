@@ -11,13 +11,16 @@
 
 #include <SQLiteCpp/Transaction.h>
 #include <SQLiteCpp/Database.h>
+#include <SQLiteCpp/Column.h>
 #include <SQLiteCpp/Statement.h>
 #include <SQLiteCpp/Exception.h>
 
 #include <gtest/gtest.h>
 #include <sqlite3.h>
 
-#include <cstdio>
+#include <exception>
+#include <initializer_list>
+#include <iostream>
 
 TEST(Transaction, commitRollback)
 {

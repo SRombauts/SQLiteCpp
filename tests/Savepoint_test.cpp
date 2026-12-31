@@ -10,13 +10,16 @@
  */
 
 #include <SQLiteCpp/Database.h>
+#include <SQLiteCpp/Column.h>
 #include <SQLiteCpp/Exception.h>
 #include <SQLiteCpp/Savepoint.h>
 #include <SQLiteCpp/Statement.h>
-#include <SQLiteCpp/Transaction.h>
 #include <gtest/gtest.h>
 
-#include <cstdio>
+#include <exception>
+#include <iostream>
+#include <string>
+#include <string_view>
 
 using namespace std::string_literals;
 using namespace std::string_view_literals;

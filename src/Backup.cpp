@@ -11,9 +11,12 @@
  */
 #include <SQLiteCpp/Backup.h>
 
+#include <SQLiteCpp/Database.h>
 #include <SQLiteCpp/Exception.h>
 
 #include <sqlite3.h>
+
+#include <string>
 
 namespace SQLite
 {

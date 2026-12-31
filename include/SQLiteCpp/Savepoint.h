@@ -13,7 +13,6 @@
 #pragma once
 
 #include <SQLiteCpp/SQLiteCppExport.h>
-#include <SQLiteCpp/Exception.h>
 
 #include <string>
 #include <string_view>

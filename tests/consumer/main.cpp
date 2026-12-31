@@ -1,5 +1,9 @@
 #include <SQLiteCpp/SQLiteCpp.h>
 
+#ifdef SQLITECPP_HAVE_STD_FILESYSTEM
+#include <filesystem>
+#endif
+
 #include <string>
 #include <string_view>
 

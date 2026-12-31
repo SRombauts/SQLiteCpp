@@ -14,7 +14,8 @@
 #include <SQLiteCpp/Exception.h>
 #include <SQLiteCpp/Utils.h> // SQLITECPP_PURE_FUNC
 
-#include <cstdint>
+#include <cstddef>
+#include <stdint.h>
 #include <functional>
 #include <iterator>
 #include <string>

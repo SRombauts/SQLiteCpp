@@ -11,12 +11,17 @@
  */
 
 #include <SQLiteCpp/Database.h>
+#include <SQLiteCpp/Column.h>
 #include <SQLiteCpp/Statement.h>
 #include <SQLiteCpp/ExecuteMany.h>
 
 #include <gtest/gtest.h>
 
-#include <cstdio>
+#include <cstddef>
+#include <string>
+#include <tuple>
+#include <utility>
+#include <vector>
 
 TEST(ExecuteMany, invalid)
 {

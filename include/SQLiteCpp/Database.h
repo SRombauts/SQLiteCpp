@@ -172,10 +172,10 @@ public:
      *
      * Exception is thrown in case of error, then the Database object is NOT constructed.
      *
-     * @param[in] apFilename        UTF-8 path/uri to the database file ("filename" sqlite3 parameter)
+     * @param[in] apFilename        NUL-terminated UTF-8 path/URI, or nullptr for a private temporary database
      * @param[in] aFlags            SQLite::OPEN_READONLY/SQLite::OPEN_READWRITE/SQLite::OPEN_CREATE...
      * @param[in] aBusyTimeoutMs    Amount of milliseconds to wait before returning SQLITE_BUSY (see setBusyTimeout())
-     * @param[in] apVfs             UTF-8 name of custom VFS to use, or nullptr for sqlite3 default
+     * @param[in] apVfs             NUL-terminated UTF-8 name of custom VFS, or nullptr for sqlite3 default
      *
      * @throw SQLite::Exception in case of error
      */
@@ -194,10 +194,10 @@ public:
      *
      * Exception is thrown in case of error, then the Database object is NOT constructed.
      *
-     * @param[in] aFilename         UTF-8 path/uri to the database file ("filename" sqlite3 parameter)
+     * @param[in] aFilename         UTF-8 path/URI (without embedded NUL bytes) to the database file
      * @param[in] aFlags            SQLite::OPEN_READONLY/SQLite::OPEN_READWRITE/SQLite::OPEN_CREATE...
      * @param[in] aBusyTimeoutMs    Amount of milliseconds to wait before returning SQLITE_BUSY (see setBusyTimeout())
-     * @param[in] aVfs              UTF-8 name of custom VFS to use, or empty string for sqlite3 default
+     * @param[in] aVfs              UTF-8 name of custom VFS (without embedded NUL bytes), or empty string for default
      *
      * @throw SQLite::Exception in case of error
      */
@@ -223,10 +223,10 @@ public:
      *
      * Exception is thrown in case of error, then the Database object is NOT constructed.
      *
-     * @param[in] apFilename        Path/uri to the database file ("filename" sqlite3 parameter)
+     * @param[in] apFilename        Path/URI (without embedded NUL bytes) to the database file
      * @param[in] aFlags            SQLite::OPEN_READONLY/SQLite::OPEN_READWRITE/SQLite::OPEN_CREATE...
      * @param[in] aBusyTimeoutMs    Amount of milliseconds to wait before returning SQLITE_BUSY (see setBusyTimeout())
-     * @param[in] apVfs             UTF-8 name of custom VFS to use, or nullptr for sqlite3 default
+     * @param[in] aVfs              UTF-8 name of custom VFS (without embedded NUL bytes), or empty string for default
      *
      * @throw SQLite::Exception in case of error
      */
@@ -292,7 +292,8 @@ public:
      * @see Statement::exec() to handle precompiled statements (for better performances) without results
      * @see Statement::executeStep() to handle "SELECT" queries with results
      *
-     * @param[in] apQueries  one or multiple UTF-8 encoded, semicolon-separate SQL statements
+     * @param[in] apQueries  NUL-terminated UTF-8 string with semicolon-separated SQL statements, or nullptr
+     * @note A null pointer or an empty string executes no SQL statements.
      *
      * @return number of rows modified by the *last* INSERT, UPDATE or DELETE statement (beware of multiple statements)
      * @warning undefined for CREATE or DROP table: returns the value of a previous INSERT, UPDATE or DELETE statement.
@@ -333,7 +334,8 @@ public:
      *
      * @see exec() to execute, returning number of rows modified
      *
-     * @param[in] apQueries  one or multiple UTF-8 encoded, semicolon-separate SQL statements
+     * @param[in] apQueries  NUL-terminated UTF-8 string with semicolon-separated SQL statements, or nullptr
+     * @note A null pointer or an empty string executes no SQL statements.
      *
      * @return the sqlite result code.
      */
@@ -432,7 +434,7 @@ public:
     /// Return UTF-8 encoded English language explanation of the most recent failed SQLite API call (if any).
     const char* getErrorMsg() const noexcept;
 
-    /// Return the filename used to open the database.
+    /// Return the stored UTF-8 filename used to open the database (empty for a null filename).
     const std::string& getFilename() const noexcept
     {
         return mFilename;

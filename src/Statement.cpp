@@ -12,15 +12,18 @@
 
 #include <SQLiteCpp/Database.h>
 #include <SQLiteCpp/Column.h>
-#include <SQLiteCpp/Assertion.h>
 #include <SQLiteCpp/Exception.h>
 
 #include "SqlString.h"
 
 #include <sqlite3.h>
 #include <climits>
+#include <cstddef>
 #include <cstring>
 #include <memory>
+#include <stdint.h>
+#include <string>
+#include <string_view>
 #include <utility>
 
 // check for if SQLite3 version >= 3.14.0
@@ -457,7 +460,7 @@ Statement::RowIterator Statement::end()
 // Prepare SQLite statement object and return shared pointer to this object
 Statement::TStatementPtr Statement::prepareStatement(unsigned int aPrepFlags)
 {
-    if (mQuery.size() >= static_cast<size_t>(INT_MAX))
+    if (mQuery.size() >= static_cast<std::size_t>(INT_MAX))
     {
         throw SQLite::Exception("SQL string is too long.", SQLITE_TOOBIG);
     }

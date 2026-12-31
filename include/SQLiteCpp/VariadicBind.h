@@ -14,6 +14,7 @@
 
 #include <SQLiteCpp/Statement.h>
 
+#include <cstddef>
 #include <tuple>
 
 /// @cond

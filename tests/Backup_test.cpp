@@ -11,6 +11,7 @@
  */
 
 #include <SQLiteCpp/Backup.h>
+#include <SQLiteCpp/Column.h>
 #include <SQLiteCpp/Database.h>
 #include <SQLiteCpp/Statement.h>
 #include <SQLiteCpp/Exception.h>
@@ -19,7 +20,8 @@
 
 #include <gtest/gtest.h>
 
-#include <cstdio>
+#include <stdio.h>
+#include <string>
 
 TEST(Backup, initException)
 {

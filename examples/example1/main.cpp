@@ -11,8 +11,9 @@
  */
 
 #include <iostream>
-#include <cstdio>
+#include <stdio.h>
 #include <cstdlib>
+#include <exception>
 #include <string>
 
 #include <SQLiteCpp/SQLiteCpp.h>

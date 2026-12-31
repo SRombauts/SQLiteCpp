@@ -11,7 +11,6 @@
 #pragma once
 
 #include <SQLiteCpp/SQLiteCppExport.h>
-#include <SQLiteCpp/Exception.h>
 
 namespace SQLite
 {

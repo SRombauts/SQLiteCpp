@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Avoid temporary string allocations in cached column name lookups (#646)
 - Take SQL strings by value in `Statement` and `execAndGet()`, and support preparation flags (ABI change) (#658)
 - Clarify Database filename, VFS and SQL string requirements (#659)
+- Audit direct includes and remove unused dependencies; add explicit includes where needed (e.g. `Database.h` with `Backup.h`) (#662)
 
 ### Removed
 

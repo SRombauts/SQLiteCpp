@@ -12,11 +12,17 @@
 #include <SQLiteCpp/Database.h>
 #include <SQLiteCpp/Statement.h>
 #include <SQLiteCpp/Column.h>
+#include <SQLiteCpp/Exception.h>
 
 #include <gtest/gtest.h>
 
-#include <cstdio>
+#include <memory>
+#include <sstream>
+#include <stddef.h>
 #include <stdint.h>
+#include <string>
+#include <string.h>
+#include <string_view>
 
 
 TEST(Column, typeConstantsAsCaseLabels)

@@ -12,14 +12,12 @@
 
 #include <SQLiteCpp/SQLiteCppExport.h>
 #include <SQLiteCpp/Statement.h>
-#include <SQLiteCpp/Exception.h>
 
+#include <iosfwd>
+#include <stdint.h>
 #include <string>
-#include <memory>
 #include <string_view>
-
-// Forward declarations to avoid inclusion of <sqlite3.h> in a header
-struct sqlite3_stmt;
+#include <utility>
 
 namespace SQLite
 {

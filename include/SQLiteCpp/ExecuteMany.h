@@ -15,12 +15,13 @@
 #include <SQLiteCpp/VariadicBind.h>
 
 /// @cond
-#include <tuple>
 #include <utility>
 #include <initializer_list>
 
 namespace SQLite
 {
+
+class Database;
 
 /// @endcond
 

@@ -10,8 +10,6 @@
  */
 #pragma once
 
-#include <cassert>
-
 /**
  * SQLITECPP_ASSERT SQLITECPP_ASSERT() is used in destructors, where exceptions shall not be thrown
  *
@@ -39,6 +37,8 @@ void assertion_failed(const char* apFile, const int apLine, const char* apFunc,
 } // namespace SQLite
 
 #else
+
+#include <cassert>
 
 // if no assert handler provided by user code, use standard assert()
 // (note: in release mode assert() does nothing)

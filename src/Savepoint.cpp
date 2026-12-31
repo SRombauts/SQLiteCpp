@@ -11,10 +11,15 @@
  * copy at http://opensource.org/licenses/MIT)
  */
 
-#include <SQLiteCpp/Assertion.h>
-#include <SQLiteCpp/Database.h>
 #include <SQLiteCpp/Savepoint.h>
+
+#include <SQLiteCpp/Column.h>
+#include <SQLiteCpp/Database.h>
+#include <SQLiteCpp/Exception.h>
 #include <SQLiteCpp/Statement.h>
+
+#include <string>
+#include <string_view>
 
 namespace SQLite
 {

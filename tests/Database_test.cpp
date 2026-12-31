@@ -10,24 +10,34 @@
  */
 
 #include <SQLiteCpp/Database.h>
+#include <SQLiteCpp/Column.h>
+#include <SQLiteCpp/Exception.h>
 
 #include <sqlite3.h> // for SQLITE_ERROR and SQLITE_VERSION_NUMBER
 
 #include <gtest/gtest.h>
 
-#ifdef SQLITECPP_HAVE_STD_FILESYSTEM
-#include  <filesystem>
-#endif // c++17
+#ifdef SQLITECPP_HAVE_STD_EXPERIMENTAL_FILESYSTEM
+#include <experimental/filesystem>
+#elif defined(SQLITECPP_HAVE_STD_FILESYSTEM)
+#include <filesystem>
+#endif
 
 #include <climits>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
+#include <stdio.h>
 #include <fstream>
+#include <initializer_list>
+#include <ios>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 #ifdef SQLITECPP_ENABLE_ASSERT_HANDLER
+#include <SQLiteCpp/Assertion.h>
+#include <iostream>
+
 namespace SQLite
 {
 /// definition of the assertion handler enabled when SQLITECPP_ENABLE_ASSERT_HANDLER is defined in the project (CMakeList.txt)

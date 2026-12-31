@@ -11,6 +11,7 @@
 #include <SQLiteCpp/Transaction.h>
 
 #include <SQLiteCpp/Database.h>
+#include <SQLiteCpp/Exception.h>
 
 #include <sqlite3.h>
 

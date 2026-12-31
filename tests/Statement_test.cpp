@@ -10,10 +10,12 @@
  */
 
 #include <SQLiteCpp/Database.h>
+#include <SQLiteCpp/Column.h>
+#include <SQLiteCpp/Exception.h>
 #include <SQLiteCpp/Statement.h>
 
 #include <cstddef>     // for std::nullptr_t
-#include <cstdint>     // for int64_t
+#include <initializer_list>
 #include <iterator>    // for std::iterator_traits, std::input_iterator_tag
 #include <string>
 #include <string_view>
@@ -23,8 +25,8 @@
 
 #include <gtest/gtest.h>
 
-#include <cstdio>
 #include <stdint.h>
+#include <string.h>
 
 #include <climits> // For INT_MAX
 

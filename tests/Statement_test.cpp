@@ -394,21 +394,25 @@ TEST(Statement, tryExecuteStep)
 TEST(Statement, expandedSql)
 {
     SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
-    SQLite::Statement query(db, "SELECT ?");
+    const std::string prefix = "SELECT /* long enough to exceed the expanded SQL length limit */ ";
+    SQLite::Statement query(db, prefix + "?");
     query.bind(1, "abcdefghijklmnopqrstuvwxyz");
 
 #ifdef SQLITECPP_EXPECT_DISABLED_EXPANDED_SQL
     EXPECT_THROW(query.getExpandedSQL(), SQLite::Exception);
 #else
-    EXPECT_EQ("SELECT 'abcdefghijklmnopqrstuvwxyz'", query.getExpandedSQL());
+    const std::string expanded = prefix + "'abcdefghijklmnopqrstuvwxyz'";
+    EXPECT_EQ(expanded, query.getExpandedSQL());
 
-    // SQLite checks the limit when growing the buffer, not when using spare capacity.
-    // Set it below the initial SQL prefix length to reject the first allocation.
-    const int originalLimit = sqlite3_limit(db.getHandle(), SQLITE_LIMIT_LENGTH, 4);
+    // Recent SQLite versions enforce a minimum length limit of 30 bytes.
+    // The SQL prefix exceeds the requested limit, so the first allocation must fail.
+    constexpr int lengthLimit = 32;
+    const int originalLimit = sqlite3_limit(db.getHandle(), SQLITE_LIMIT_LENGTH, lengthLimit);
+    ASSERT_EQ(lengthLimit, sqlite3_limit(db.getHandle(), SQLITE_LIMIT_LENGTH, -1));
     EXPECT_TRUE(query.getExpandedSQL().empty());
 
     sqlite3_limit(db.getHandle(), SQLITE_LIMIT_LENGTH, originalLimit);
-    EXPECT_EQ("SELECT 'abcdefghijklmnopqrstuvwxyz'", query.getExpandedSQL());
+    EXPECT_EQ(expanded, query.getExpandedSQL());
 #endif
 }
 

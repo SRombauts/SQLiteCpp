@@ -402,7 +402,9 @@ TEST(Statement, expandedSql)
 #else
     EXPECT_EQ("SELECT 'abcdefghijklmnopqrstuvwxyz'", query.getExpandedSQL());
 
-    const int originalLimit = sqlite3_limit(db.getHandle(), SQLITE_LIMIT_LENGTH, 16);
+    // SQLite checks the limit when growing the buffer, not when using spare capacity.
+    // Set it below the initial SQL prefix length to reject the first allocation.
+    const int originalLimit = sqlite3_limit(db.getHandle(), SQLITE_LIMIT_LENGTH, 4);
     EXPECT_TRUE(query.getExpandedSQL().empty());
 
     sqlite3_limit(db.getHandle(), SQLITE_LIMIT_LENGTH, originalLimit);

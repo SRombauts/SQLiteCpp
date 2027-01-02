@@ -144,14 +144,18 @@ void Statement::bind(const int aIndex, const char* apValue)
 // Bind a binary blob value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement
 void Statement::bind(const int aIndex, const void* apValue, const int aSize)
 {
-    const int ret = sqlite3_bind_blob(getPreparedStatement(), aIndex, apValue, aSize, SQLITE_TRANSIENT);
+    // sqlite3_bind_blob() treats a null pointer as SQL NULL, even for size 0,
+    // so substitute a valid pointer to bind a zero-length BLOB instead.
+    const void* pData = (0 == aSize) ? static_cast<const void*>("") : apValue;
+    const int ret = sqlite3_bind_blob(getPreparedStatement(), aIndex, pData, aSize, SQLITE_TRANSIENT);
     check(ret);
 }
 
 // Bind a binary blob using a 64-bit size and SQLITE_TRANSIENT
 void Statement::bind64(const int aIndex, const void* apValue, const uint64_t aSize)
 {
-    const int ret = sqlite3_bind_blob64(getPreparedStatement(), aIndex, apValue,
+    const void* pData = (0 == aSize) ? static_cast<const void*>("") : apValue;
+    const int ret = sqlite3_bind_blob64(getPreparedStatement(), aIndex, pData,
                                         static_cast<sqlite3_uint64>(aSize), SQLITE_TRANSIENT);
     check(ret);
 }
@@ -175,14 +179,16 @@ void Statement::bindNoCopy(const int aIndex, const char* apValue)
 // Bind a binary blob value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement
 void Statement::bindNoCopy(const int aIndex, const void* apValue, const int aSize)
 {
-    const int ret = sqlite3_bind_blob(getPreparedStatement(), aIndex, apValue, aSize, SQLITE_STATIC);
+    const void* pData = (0 == aSize) ? static_cast<const void*>("") : apValue;
+    const int ret = sqlite3_bind_blob(getPreparedStatement(), aIndex, pData, aSize, SQLITE_STATIC);
     check(ret);
 }
 
 // Bind a binary blob using a 64-bit size and SQLITE_STATIC
 void Statement::bindNoCopy64(const int aIndex, const void* apValue, const uint64_t aSize)
 {
-    const int ret = sqlite3_bind_blob64(getPreparedStatement(), aIndex, apValue,
+    const void* pData = (0 == aSize) ? static_cast<const void*>("") : apValue;
+    const int ret = sqlite3_bind_blob64(getPreparedStatement(), aIndex, pData,
                                         static_cast<sqlite3_uint64>(aSize), SQLITE_STATIC);
     check(ret);
 }

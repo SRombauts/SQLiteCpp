@@ -880,6 +880,33 @@ TEST(Statement, bind64)
     EXPECT_THROW(oversized.bindNoCopy64(1, noCopyIndex, oversizedLength), SQLite::Exception);
 }
 
+TEST(Statement, emptyBlobBinding)
+{
+    SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+    SQLite::Statement query(db, "SELECT ?1");
+
+    // An empty container may provide a null data pointer; size 0 must still
+    // bind a zero-length BLOB rather than SQL NULL, for every BLOB overload.
+    const void* pEmpty = nullptr;
+    const auto checkEmptyBlob = [&]()
+    {
+        ASSERT_TRUE(query.executeStep());
+        EXPECT_TRUE(query.getColumn(0).isBlob());
+        EXPECT_FALSE(query.isColumnNull(0));
+        EXPECT_EQ(0, query.getColumn(0).getBytes());
+        query.reset();
+    };
+
+    query.bind(1, pEmpty, 0);
+    checkEmptyBlob();
+    query.bind64(1, pEmpty, static_cast<uint64_t>(0));
+    checkEmptyBlob();
+    query.bindNoCopy(1, pEmpty, 0);
+    checkEmptyBlob();
+    query.bindNoCopy64(1, pEmpty, static_cast<uint64_t>(0));
+    checkEmptyBlob();
+}
+
 TEST(Statement, bindByName)
 {
     // Create a new database

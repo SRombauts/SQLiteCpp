@@ -54,7 +54,7 @@ The `Coverage` workflow (`.github/workflows/coverage.yml`) builds with `-DSQLITE
 excluding `/usr`, `googletest`, `sqlite3`, `examples` and `tests`, and uploads to Coveralls.
 
 Run coverage on all `pull_request` events, but restrict `push` to `master` and `sqlitecpp-*`
-release branches. Do not upload both feature-branch push and PR merge coverage: they measure
+maintenance branches. Do not upload both feature-branch push and PR merge coverage: they measure
 different trees and can produce competing statuses when the target branch advances.
 
 To find which lines are still uncovered without rebuilding locally, query the Coveralls JSON API

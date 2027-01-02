@@ -1,6 +1,11 @@
 name: Coverage
 
-on: [push, pull_request]
+on:
+  push:
+    branches:
+      - master
+      - 'sqlitecpp-*'
+  pull_request:
 
 permissions:
   contents: read

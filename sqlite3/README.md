@@ -1,7 +1,7 @@
 sqlite3
 -------
 
-Copyright (c) 2012-2026 Sebastien Rombauts (sebastien.rombauts@gmail.com)
+Copyright (c) 2012-2027 Sebastien Rombauts (sebastien.rombauts@gmail.com)
 
 "sqlite3.c" and "sqlite3.h" files from sqlite-amalgamation-3550000.zip (SQLite 3.55.0 2026-12-07)
 

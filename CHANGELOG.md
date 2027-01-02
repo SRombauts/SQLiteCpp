@@ -55,7 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reject const string rvalues in `Statement::bindNoCopy()` (#645)
 - Fix a memory leak in `Statement::getExpandedSQL()` if constructing the result string throws (#654)
 - Fix the CMake option for disabling expanded SQL (#656)
-- Bind empty BLOBs instead of SQL NULL when the data pointer is null (#666)
+- Bind zero-length BLOBs even when the data pointer is null; use `bind(index)` for SQL NULL (#666) (#667)
 
 ### Added
 

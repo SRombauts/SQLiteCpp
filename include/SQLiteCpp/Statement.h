@@ -167,11 +167,17 @@ public:
     /**
      * @brief Bind a binary blob value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
+     *
      * @note Uses the SQLITE_TRANSIENT flag, making a copy of the data, for SQLite internal use
      */
     void bind(const int aIndex, const void*         apValue, const int aSize);
     /**
      * @brief Bind a binary blob using a 64-bit size.
+     *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
      *
      * @param[in] aIndex  Index of the parameter to bind (aIndex >= 1)
      * @param[in] apValue Pointer to the binary data
@@ -202,12 +208,18 @@ public:
     /**
      * @brief Bind a binary blob value to a parameter "?", "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
+     *
      * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
      *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
     void bindNoCopy(const int aIndex, const void*           apValue, const int aSize);
     /**
      * @brief Bind a binary blob using a 64-bit size without copying it.
+     *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
      *
      * @param[in] aIndex  Index of the parameter to bind (aIndex >= 1)
      * @param[in] apValue Pointer to the binary data
@@ -279,6 +291,9 @@ public:
     /**
      * @brief Bind a binary blob value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
+     *
      * @note Uses the SQLITE_TRANSIENT flag, making a copy of the data, for SQLite internal use
      */
     void bind(const char* apName, const void*           apValue, const int aSize)
@@ -287,6 +302,9 @@ public:
     }
     /**
      * @brief Bind a binary blob to a named parameter using a 64-bit size.
+     *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
      *
      * @param[in] apName  Name of the parameter to bind
      * @param[in] apValue Pointer to the binary data
@@ -326,6 +344,9 @@ public:
     /**
      * @brief Bind a binary blob value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
+     *
      * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
      *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
@@ -335,6 +356,9 @@ public:
     }
     /**
      * @brief Bind a binary blob to a named parameter using a 64-bit size without copying it.
+     *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
      *
      * @param[in] apName  Name of the parameter to bind
      * @param[in] apValue Pointer to the binary data
@@ -412,6 +436,9 @@ public:
     /**
      * @brief Bind a binary blob value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
+     *
      * @note Uses the SQLITE_TRANSIENT flag, making a copy of the data, for SQLite internal use
      */
     void bind(const std::string& aName, const void*           apValue, const int aSize)
@@ -420,6 +447,9 @@ public:
     }
     /**
      * @brief Bind a binary blob to a named parameter using a 64-bit size.
+     *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
      *
      * @param[in] aName   Name of the parameter to bind
      * @param[in] apValue Pointer to the binary data
@@ -459,6 +489,9 @@ public:
     /**
      * @brief Bind a binary blob value to a named parameter "?NNN", ":VVV", "@VVV" or "$VVV" in the SQL prepared statement (aIndex >= 1)
      *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
+     *
      * @warning Uses the SQLITE_STATIC flag. The data must remain valid and unchanged until the binding is
      *          replaced or cleared, or the underlying statement is finalized. Reset does not clear bindings.
      */
@@ -468,6 +501,9 @@ public:
     }
     /**
      * @brief Bind a binary blob to a named parameter using a 64-bit size without copying it.
+     *
+     * A zero size binds an empty BLOB even if apValue is nullptr.
+     * A null pointer with a positive size binds SQL NULL. Use the single-argument bind() to bind SQL NULL explicitly.
      *
      * @param[in] aName   Name of the parameter to bind
      * @param[in] apValue Pointer to the binary data

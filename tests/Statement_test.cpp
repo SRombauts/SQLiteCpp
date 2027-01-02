@@ -885,26 +885,41 @@ TEST(Statement, emptyBlobBinding)
     SQLite::Database db(":memory:", SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
     SQLite::Statement query(db, "SELECT ?1");
 
-    // An empty container may provide a null data pointer; size 0 must still
-    // bind a zero-length BLOB rather than SQL NULL, for every BLOB overload.
-    const void* pEmpty = nullptr;
-    const auto checkEmptyBlob = [&]()
+    const auto checkBinding = [&](const bool bExpectBlob)
     {
         ASSERT_TRUE(query.executeStep());
-        EXPECT_TRUE(query.getColumn(0).isBlob());
-        EXPECT_FALSE(query.isColumnNull(0));
+        EXPECT_EQ(bExpectBlob, query.getColumn(0).isBlob());
+        EXPECT_EQ(!bExpectBlob, query.isColumnNull(0));
         EXPECT_EQ(0, query.getColumn(0).getBytes());
         query.reset();
     };
+    const auto testBindings = [&](const void* apData, const int aSize, const bool bExpectBlob)
+    {
+        // Start from an integer to ensure each call replaces the binding.
+        query.bind(1, 1);
+        query.bind(1, apData, aSize);
+        checkBinding(bExpectBlob);
+        query.bind(1, 1);
+        query.bind64(1, apData, static_cast<uint64_t>(aSize));
+        checkBinding(bExpectBlob);
+        query.bind(1, 1);
+        query.bindNoCopy(1, apData, aSize);
+        checkBinding(bExpectBlob);
+        query.bind(1, 1);
+        query.bindNoCopy64(1, apData, static_cast<uint64_t>(aSize));
+        checkBinding(bExpectBlob);
+    };
 
-    query.bind(1, pEmpty, 0);
-    checkEmptyBlob();
-    query.bind64(1, pEmpty, static_cast<uint64_t>(0));
-    checkEmptyBlob();
-    query.bindNoCopy(1, pEmpty, 0);
-    checkEmptyBlob();
-    query.bindNoCopy64(1, pEmpty, static_cast<uint64_t>(0));
-    checkEmptyBlob();
+    // Empty containers may return either a null or non-null data pointer.
+    testBindings(nullptr, 0, true);
+    testBindings("", 0, true);
+
+    // Preserve native SQLite's behavior for null pointers with a positive size.
+    testBindings(nullptr, 1, false);
+
+    query.bind(1, "", 0);
+    query.bind(1);
+    checkBinding(false);
 }
 
 TEST(Statement, bindByName)

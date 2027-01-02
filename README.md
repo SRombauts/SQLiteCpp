@@ -416,6 +416,19 @@ Ordinary string arguments still work; callers taking pointers to those overloads
 `std::string_view` signature instead. Custom types convertible only to `std::string` need an
 explicit conversion. Rebuild consumers against the new ABI.
 
+### Owning and borrowing column values
+
+`Column::getString()` and `getOptional<std::string>()` return owning copies.
+For non-NULL columns, `getStringView()`, `getText(nullptr)`, and
+`getOptional<std::string_view>()` return non-owning views or pointers into
+SQLite-managed buffers. These avoid copies, but the data may be invalidated by
+column type conversions or by stepping, resetting, or finalizing the statement.
+
+`std::optional<T>` only preserves SQL NULL; it does not make `T` owning.
+This is similar to Rust's borrowed `&str` versus owned `String`, except C++
+does not enforce borrowing lifetimes at compile time. Use an owning type when
+the value must outlive the current SQLite result.
+
 ### The first sample demonstrates how to query a database and get results:
 
 ```C++
